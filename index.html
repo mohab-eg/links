@@ -32,7 +32,7 @@ transition:transform 1.15s cubic-bezier(.45,0,.25,1), opacity 1s ease}
 .plane .body{fill:url(#hull);stroke:rgba(255,255,255,.55);stroke-width:.7}
 .plane .seam{stroke:rgba(255,255,255,.18);stroke-width:.45;fill:none}
 .plane .eng{fill:#15181d;stroke:rgba(255,255,255,.42);stroke-width:.6}
-body.tap .plane{transform:scale(1.06)}
+body.press .plane{transform:scale(1.06)}
 body.flying .plane{transform:translateY(-125vh) scale(.82);opacity:0}
 
 .trails{position:fixed;left:0;right:0;top:0;bottom:0;pointer-events:none;z-index:2;opacity:0;
@@ -212,7 +212,7 @@ color:rgba(255,255,255,.30)}
 
   function board(){
     if (body.classList.contains('open') || body.classList.contains('flying')) return;
-    body.classList.add('tap');
+    body.classList.add('press');
     setTimeout(function(){ body.classList.add('flying'); }, reduced ? 0 : 170);
     setTimeout(function(){ body.classList.add('open'); }, reduced ? 60 : 900);
   }
@@ -220,7 +220,7 @@ color:rgba(255,255,255,.30)}
   function back(){
     if (!body.classList.contains('open')) return;
     body.classList.remove('open');
-    setTimeout(function(){ body.classList.remove('flying'); body.classList.remove('tap'); }, 240);
+    setTimeout(function(){ body.classList.remove('flying'); body.classList.remove('press'); }, 240);
   }
 
   intro.addEventListener('click', board);
