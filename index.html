@@ -32,7 +32,7 @@ body{font-family:'Quicksand',system-ui,-apple-system,sans-serif;color:#f2f7f7;ov
 #deck.flash{animation:flash .26s ease}
 @keyframes flash{0%{opacity:1}45%{opacity:.2}100%{opacity:1}}
 
-.page{position:absolute;inset:0;transform-origin:left center;background:#050708;
+.page{position:absolute;inset:0;transform-origin:50% 50%;background:#050708;overflow:hidden;
   -webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform}
 .spread{position:absolute;inset:0;overflow:hidden;background:#050708;will-change:transform}
 .blade{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;z-index:75;opacity:0;pointer-events:none;
@@ -203,12 +203,10 @@ body{font-family:'Quicksand',system-ui,-apple-system,sans-serif;color:#f2f7f7;ov
     <p><a style="color:#2fe3d2" href="https://www.youtube.com/@mohab_essam">YouTube</a></p>
     <p><a style="color:#2fe3d2" href="https://x.com/iMohabEssam">X</a></p>
     <p><a style="color:#2fe3d2" href="https://www.linkedin.com/in/imohabessam">LinkedIn</a></p>
-    <p style="margin-top:22px"><a style="color:#eaf7f7" href="mailto:Mohab.hover@gmail.com">Mohab.hover@gmail.com</a></p>
   </div>
 </noscript>
 <script>
 (function(){
-  var MAIL='Mohab.hover@gmail.com';
   var DATA=[
     {n:'01',kick:'SOCIAL',lines:['FACE','BOOK'],f:.255,handle:'@MOHAB.3SSAM',
      href:'https://www.facebook.com/Mohab.3ssam',px:'46%',py:'24%',pw:'78%',ph:'62%',pt:'5%',side:'r',cls:'c1'},
@@ -227,7 +225,7 @@ body{font-family:'Quicksand',system-ui,-apple-system,sans-serif;color:#f2f7f7;ov
 
   function dots(){
     var s='';
-    for(var i=0;i<DATA.length+1;i++) s+='<button type="button" data-i="'+i+'" aria-label="Cover '+(i+1)+'"></button>';
+    for(var i=0;i<DATA.length;i++) s+='<button type="button" data-i="'+i+'" aria-label="Cover '+(i+1)+'"></button>';
     return s;
   }
   function foot(){
@@ -248,7 +246,7 @@ body{font-family:'Quicksand',system-ui,-apple-system,sans-serif;color:#f2f7f7;ov
     html+='<div class="page"><section class="spread '+d.cls+'" style="--f:'+d.f+'">'+
       media(d)+
       '<div class="frame">'+
-        '<div class="top"><span>MOHAB ESSAM</span><i class="bc"></i><span>'+d.n+' / 06</span></div>'+
+        '<div class="top"><span>MOHAB ESSAM</span><i class="bc"></i><span>'+d.n+' / 05</span></div>'+
         '<div class="stack">'+
           '<div class="kick">'+d.kick+'</div>'+
           '<a class="bigwrap" href="'+d.href+'" target="_blank" rel="noopener">'+
@@ -264,22 +262,6 @@ body{font-family:'Quicksand',system-ui,-apple-system,sans-serif;color:#f2f7f7;ov
       crops()+
     '</section></div>';
   });
-  html+='<div class="page"><section class="spread c6">'+
-      '<div class="media"><div class="ghost">MOHAB</div><div class="grain"></div></div>'+
-      '<div class="frame">'+
-        '<div class="top"><span>MOHAB ESSAM</span><i class="bc"></i><span>BACK COVER</span></div>'+
-        '<div class="stack">'+
-          '<div class="kick">BUSINESS ENQUIRIES</div>'+
-          '<a class="mailbig" href="mailto:'+MAIL+'">Mohab.hover<br>@gmail.com</a>'+
-          '<i class="sweep"></i>'+
-          '<div class="rule"></div>'+
-          '<div class="row"><span class="handle">WORK / PRESS / EVERYTHING ELSE</span>'+
-            '<a class="open" href="mailto:'+MAIL+'">WRITE <b>&#8599;</b></a></div>'+
-        '</div>'+
-        foot()+
-      '</div>'+crops()+
-    '</section></div>';
-
   deck.innerHTML=html;
   var dim=document.createElement('div');dim.className='dim';deck.appendChild(dim);
   pages=[].slice.call(deck.querySelectorAll('.page'));
@@ -368,57 +350,54 @@ body{font-family:'Quicksand',system-ui,-apple-system,sans-serif;color:#f2f7f7;ov
     pages.forEach(function(el,i){
       el.style.transition='none';
       el.style.clipPath='none';
+      el.style.transform='none';
       el.style.zIndex=(i===idx)?60:(40+i);
       el.style.pointerEvents=i===idx?'auto':'none';
       var sp=el.querySelector('.spread');sp.style.transition='none';sp.style.transform='none';
     });
-    blade.style.transition='none';blade.style.opacity='0';blade.style.left='100%';
+    blade.style.transition='none';blade.style.opacity='0';
+    blade.style.transform='translateX('+deck.clientWidth+'px)';
     paint();
   }
-  var PAN=8;
+  function seamX(dir,p){ return (dir>0?(1-p):p)*deck.clientWidth; }
   function apply(dir,p){
     var top=dir>0?pages[idx]:pages[idx-1], bot=dir>0?pages[idx+1]:pages[idx];
+    if(!top||!bot) return;
     top.style.zIndex=70;bot.style.zIndex=69;
-    var ts=top.querySelector('.spread'),bs=bot.querySelector('.spread');
-    ts.style.transition='none';bs.style.transition='none';
-    if(dir>0){
-      top.style.clipPath='inset(0 '+(p*100).toFixed(2)+'% 0 0)';
-      ts.style.transform='translateX('+(-p*PAN).toFixed(2)+'%) scale('+(1+p*0.04).toFixed(3)+')';
-      bs.style.transform='translateX('+((1-p)*PAN).toFixed(2)+'%) scale('+(1+(1-p)*0.04).toFixed(3)+')';
-      blade.style.left=((1-p)*100).toFixed(2)+'%';
-    }else{
-      top.style.clipPath='inset(0 0 0 '+((1-p)*100).toFixed(2)+'%)';
-      ts.style.transform='translateX('+(-(1-p)*PAN).toFixed(2)+'%) scale('+(1+(1-p)*0.04).toFixed(3)+')';
-      bs.style.transform='translateX('+(p*PAN).toFixed(2)+'%) scale('+(1+p*0.04).toFixed(3)+')';
-      blade.style.left=(p*100).toFixed(2)+'%';
-    }
+    var ts=top.querySelector('.spread');
+    var s=dir>0?-1:1;
+    top.style.transition='none';ts.style.transition='none';
+    top.style.transform='translateX('+(s*p*100).toFixed(3)+'%)';
+    ts.style.transform='translateX('+(-s*p*100).toFixed(3)+'%)';
     blade.style.transition='none';
+    blade.style.transform='translateX('+seamX(dir,p).toFixed(1)+'px)';
     blade.style.opacity=Math.min(1,p*3).toFixed(2);
   }
   function settle(dir){
     var top=dir>0?pages[idx]:pages[idx-1],bot=dir>0?pages[idx+1]:pages[idx];
-    var ts=top.querySelector('.spread'),bs=bot.querySelector('.spread');
-    var E='.52s cubic-bezier(.62,.02,.24,1)';
-    top.style.transition='clip-path '+E;ts.style.transition='transform '+E;bs.style.transition='transform '+E;
-    if(dir>0){top.style.clipPath='inset(0 100% 0 0)';ts.style.transform='translateX(-'+PAN+'%) scale(1.04)';}
-    else{top.style.clipPath='inset(0 0 0 0)';ts.style.transform='translateX(0%) scale(1)';}
-    bs.style.transform='translateX(0%) scale(1)';
-    blade.style.transition='left '+E+', opacity .3s .25s ease';
-    blade.style.left=(dir>0?'0%':'100%');blade.style.opacity='0';
+    if(!top||!bot) return;
+    var ts=top.querySelector('.spread');
+    var s=dir>0?-1:1;
+    var E='.5s cubic-bezier(.32,.72,.24,1)';
+    top.style.transition='transform '+E;ts.style.transition='transform '+E;
+    top.style.transform='translateX('+(s*100)+'%)';
+    ts.style.transform='translateX('+(-s*100)+'%)';
+    blade.style.transition='transform '+E+', opacity .26s ease';
+    blade.style.transform='translateX('+(dir>0?0:deck.clientWidth)+'px)';
+    blade.style.opacity='0';
     idx+=dir>0?1:-1;paint();
-    setTimeout(rest,570);
+    setTimeout(rest,560);
   }
   function cancel(dir){
-    var top=dir>0?pages[idx]:pages[idx-1],bot=dir>0?pages[idx+1]:pages[idx];
-    var ts=top.querySelector('.spread'),bs=bot.querySelector('.spread');
-    var E='.38s cubic-bezier(.3,.8,.3,1)';
-    top.style.transition='clip-path '+E;ts.style.transition='transform '+E;bs.style.transition='transform '+E;
-    if(dir>0){top.style.clipPath='inset(0 0 0 0)';ts.style.transform='translateX(0%) scale(1)';
-      bs.style.transform='translateX('+PAN+'%) scale(1.04)';}
-    else{top.style.clipPath='inset(0 0 0 100%)';ts.style.transform='translateX(-'+PAN+'%) scale(1.04)';
-      bs.style.transform='translateX(0%) scale(1)';}
-    blade.style.transition='left '+E+', opacity .3s ease';
-    blade.style.left=(dir>0?'100%':'0%');blade.style.opacity='0';
+    var top=dir>0?pages[idx]:pages[idx-1];
+    if(!top) return;
+    var ts=top.querySelector('.spread');
+    var E='.34s cubic-bezier(.3,.8,.3,1)';
+    top.style.transition='transform '+E;ts.style.transition='transform '+E;
+    top.style.transform='translateX(0%)';ts.style.transform='translateX(0%)';
+    blade.style.transition='transform '+E+', opacity .28s ease';
+    blade.style.transform='translateX('+seamX(dir,0).toFixed(1)+'px)';
+    blade.style.opacity='0';
     setTimeout(rest,400);
   }
   function jump(n){
