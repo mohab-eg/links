@@ -23,7 +23,8 @@ body{font-family:'Quicksand',system-ui,-apple-system,sans-serif;color:#f2f7f7;ov
   overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased}
 #stage{position:fixed;inset:0;display:grid;place-items:center;background:#000}
 #deck{position:relative;width:100%;height:100dvh;overflow:hidden;background:#050708;
-  perspective:1500px;perspective-origin:50% 45%;touch-action:none;isolation:isolate}
+  perspective:1500px;perspective-origin:50% 45%;touch-action:none;isolation:isolate;
+  -webkit-user-drag:none;user-drag:none}
 @media(min-width:760px){
   #deck{width:430px;height:min(932px,94vh);border-radius:10px;
     box-shadow:0 50px 130px rgba(0,0,0,.92),0 0 0 1px rgba(255,255,255,.07)}
@@ -437,7 +438,7 @@ body{font-family:'Quicksand',system-ui,-apple-system,sans-serif;color:#f2f7f7;ov
     if(!drag) return;
     var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(!drag.axis){
-      if(Math.abs(dx)<8&&Math.abs(dy)<8) return;
+      if(Math.abs(dx)<5&&Math.abs(dy)<5) return;
       drag.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
     }
     if(drag.axis!=='x') return;
@@ -458,8 +459,9 @@ body{font-family:'Quicksand',system-ui,-apple-system,sans-serif;color:#f2f7f7;ov
     if(!drag) return;
     var d=drag;drag=null;
     if(d.axis!=='x'||!d.dir||d.p<=0) return;
-    if(d.p>0.16||(Math.abs(d.dx||0)>26&&(d.v||0)>0.3)) settle(d.dir); else cancel(d.dir);
+    if(d.p>0.10||(Math.abs(d.dx||0)>16&&(d.v||0)>0.05)) settle(d.dir); else cancel(d.dir);
   }
+  deck.addEventListener('touchmove',function(e){if(e.cancelable)e.preventDefault();},{passive:false});
   deck.addEventListener('pointerup',end);
   deck.addEventListener('pointercancel',end);
   deck.addEventListener('click',function(e){
