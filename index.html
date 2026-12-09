@@ -413,7 +413,8 @@ body{font-family:'Quicksand',system-ui,-apple-system,sans-serif;color:#f2f7f7;ov
   }
 
   deck.addEventListener('pointerdown',function(e){
-    if(!ready||busy) return;
+    if(!ready) return;
+    if(busy) rest();
     drag={x:e.clientX,y:e.clientY,axis:null,dir:0,p:0,id:e.pointerId,t:performance.now()};
     moved=false;
     try{deck.setPointerCapture(e.pointerId);}catch(err){}
