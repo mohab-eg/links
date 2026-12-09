@@ -349,9 +349,9 @@ body{font-family:'Quicksand',system-ui,-apple-system,sans-serif;color:#f2f7f7;ov
   function rest(){
     pages.forEach(function(el,i){
       el.style.transition='none';
-      el.style.clipPath='none';
       el.style.transform='none';
-      el.style.zIndex=(i===idx)?60:(40+i);
+      el.style.zIndex=(i===idx)?60:40;
+      el.style.visibility=(i===idx)?'visible':'hidden';
       el.style.pointerEvents=i===idx?'auto':'none';
       var sp=el.querySelector('.spread');sp.style.transition='none';sp.style.transform='none';
     });
@@ -359,48 +359,51 @@ body{font-family:'Quicksand',system-ui,-apple-system,sans-serif;color:#f2f7f7;ov
     blade.style.transform='translateX('+deck.clientWidth+'px)';
     busy=false;paint();
   }
-  function seamX(dir,p){ return (dir>0?(1-p):p)*deck.clientWidth; }
-  function apply(dir,p){
-    var out=pages[idx], inc=pages[idx+dir];
+  function edgeX(dir,p){ var W=deck.clientWidth; return (dir>0?(1-p):p)*W; }
+  function begin(dir){
+    var out=pages[idx],inc=pages[idx+dir];
     if(!out||!inc) return;
-    out.style.zIndex=70;inc.style.zIndex=69;
-    var ts=out.querySelector('.spread');
+    pages.forEach(function(el,i){
+      if(el!==out&&el!==inc){el.style.transition='none';el.style.transform='none';el.style.visibility='hidden';}
+    });
+    inc.style.transition='none';inc.style.transform='none';
+    inc.style.visibility='visible';inc.style.zIndex=50;
+    out.style.transition='none';out.style.visibility='visible';out.style.zIndex=60;
+    blade.style.boxShadow=(dir>0?'30px 0 70px rgba(0,0,0,.72)':'-30px 0 70px rgba(0,0,0,.72)')+',0 0 22px rgba(47,227,210,.55)';
+  }
+  function apply(dir,p){
+    var out=pages[idx],inc=pages[idx+dir];
+    if(!out||!inc) return;
     var s=dir>0?-1:1;
-    out.style.transition='none';ts.style.transition='none';
-    out.style.transform='translateX('+(s*p*100).toFixed(3)+'%)';
-    ts.style.transform='translateX('+(-s*p*100).toFixed(3)+'%)';
+    out.style.transform='translate3d('+(s*p*100).toFixed(3)+'%,0,0)';
     blade.style.transition='none';
-    blade.style.transform='translateX('+seamX(dir,p).toFixed(1)+'px)';
-    blade.style.opacity=Math.min(1,p*3).toFixed(2);
+    blade.style.transform='translateX('+edgeX(dir,p).toFixed(1)+'px)';
+    blade.style.opacity=Math.min(1,p*2.4).toFixed(2);
   }
   function settle(dir){
-    var out=pages[idx], inc=pages[idx+dir];
+    var out=pages[idx],inc=pages[idx+dir];
     if(!out||!inc) return;
     busy=true;
-    var ts=out.querySelector('.spread');
-    var s=dir>0?-1:1;
-    var E='.46s cubic-bezier(.32,.72,.24,1)';
-    out.style.transition='transform '+E;ts.style.transition='transform '+E;
-    out.style.transform='translateX('+(s*100)+'%)';
-    ts.style.transform='translateX('+(-s*100)+'%)';
-    blade.style.transition='transform '+E+', opacity .24s ease';
+    var s=dir>0?-1:1,E='.4s cubic-bezier(.3,.72,.22,1)';
+    out.style.transition='transform '+E;
+    out.style.transform='translate3d('+(s*100)+'%,0,0)';
+    blade.style.transition='transform '+E+',opacity .2s ease';
     blade.style.transform='translateX('+(dir>0?0:deck.clientWidth)+'px)';
     blade.style.opacity='0';
     idx+=dir;paint();
-    setTimeout(rest,500);
+    setTimeout(rest,430);
   }
   function cancel(dir){
     var out=pages[idx];
     if(!out) return;
     busy=true;
-    var ts=out.querySelector('.spread');
-    var E='.34s cubic-bezier(.3,.8,.3,1)';
-    out.style.transition='transform '+E;ts.style.transition='transform '+E;
-    out.style.transform='translateX(0%)';ts.style.transform='translateX(0%)';
-    blade.style.transition='transform '+E+', opacity .28s ease';
-    blade.style.transform='translateX('+seamX(dir,0).toFixed(1)+'px)';
+    var E='.32s cubic-bezier(.3,.8,.3,1)';
+    out.style.transition='transform '+E;
+    out.style.transform='translate3d(0,0,0)';
+    blade.style.transition='transform '+E+',opacity .24s ease';
+    blade.style.transform='translateX('+edgeX(dir,0).toFixed(1)+'px)';
     blade.style.opacity='0';
-    setTimeout(rest,380);
+    setTimeout(rest,340);
   }
   function jump(n){
     n=Math.max(0,Math.min(pages.length-1,n));
@@ -434,6 +437,7 @@ body{font-family:'Quicksand',system-ui,-apple-system,sans-serif;color:#f2f7f7;ov
     }
     drag.dx=dx;drag.v=Math.abs(dx)/Math.max(1,performance.now()-drag.t);
     if(drag.p>0.02){moved=true;deck.classList.add('touched');}
+    if(drag.role!==drag.dir){drag.role=drag.dir;begin(drag.dir);}
     apply(drag.dir,drag.p);
   });
   function end(){
