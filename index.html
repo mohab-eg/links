@@ -333,7 +333,7 @@ header .where{color:rgba(138,210,205,.8)}
   if(reduced){ draw(); }
 
   // ---- gestures: throw a name, tap to open ----
-  var down=false, moved=false, sx=0, sy=0, held=null, lx=0, ly=0;
+  var down=false, moved=false, sx=0, sy=0, held=null, lx=0, ly=0, lastTouch=0;
   function near(x,y){
     var best=null,bd=1e9;
     for(var i=0;i<NODES.length;i++){
@@ -344,13 +344,17 @@ header .where{color:rgba(138,210,205,.8)}
   }
   function P2(e){ var p=e.touches?e.touches[0]:e; return {x:p.clientX,y:p.clientY}; }
   function start(e){
+    // a touch is followed by phantom mouse events on some browsers: ignore them
+    if(e&&e.type==='mousedown'&&Date.now()-lastTouch<900) return;
     var p=P2(e); down=true; moved=false; sx=p.x; sy=p.y; lx=p.x; ly=p.y;
     held=near(p.x,p.y);
     if(held){ held.held=true; held.el.classList.add('grab'); }
     else { gust.x=p.x; gust.y=p.y; gust.age=0; }
   }
   function move(e){
-    if(!down) return; var p=P2(e);
+    if(!down) return;
+    if(e&&e.type==='mousemove'&&Date.now()-lastTouch<900) return;
+    var p=P2(e);
     if(Math.abs(p.x-sx)+Math.abs(p.y-sy)>7) moved=true;
     if(held){
       held.vx=(p.x-lx)*2.6; held.vy=(p.y-ly)*2.6;
@@ -370,10 +374,14 @@ header .where{color:rgba(138,210,205,.8)}
     }
   }
   cv.addEventListener('touchstart',start,{passive:true});
-  cv.addEventListener('touchmove',move,{passive:false});
-  cv.addEventListener('touchend',end,{passive:true});
+  // touch events keep firing on the element the finger landed on, so a drag that
+  // starts on a card never reaches the canvas: listen on window for the whole gesture
+  window.addEventListener('touchstart',function(e){ lastTouch=Date.now(); },{passive:true});
+  window.addEventListener('touchmove',function(e){ lastTouch=Date.now(); move(e); },{passive:false});
+  window.addEventListener('touchend',function(e){ lastTouch=Date.now(); end(e); },{passive:true});
+  window.addEventListener('touchcancel',function(e){ lastTouch=Date.now(); end(e); },{passive:true});
   cv.addEventListener('mousedown',start);
-  cv.addEventListener('mousemove',move);
+  window.addEventListener('mousemove',move);
   window.addEventListener('mouseup',end);
   window.addEventListener('pointermove',function(e){
     if(e.pointerType&&e.pointerType!=='mouse') return;
