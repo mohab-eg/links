@@ -17,19 +17,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:#04080a;overflow:hidden;position:fixed;inset:0;touch-action:none;
+html,body{height:100%;background:radial-gradient(ellipse at 50% 38%,#070f11 0%,#050b0c 46%,#04080a 78%);overflow:hidden;position:fixed;inset:0;touch-action:none;
   -webkit-user-select:none;user-select:none;font-family:'JetBrains Mono',monospace}
 #field{position:fixed;inset:0;width:100%;height:100%;display:block}
+.pool{position:fixed;left:50%;top:50%;width:min(1150px,92vw);height:min(720px,76vh);transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%,rgba(138,210,205,.075),rgba(138,210,205,.025) 46%,rgba(138,210,205,0) 74%)}
 .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 38%,rgba(2,4,5,.62) 100%)}
 .glow{position:fixed;left:50%;top:-10%;width:150vw;height:46vh;transform:translateX(-50%);pointer-events:none;
-  background:radial-gradient(ellipse at 50% 0%,rgba(24,224,208,.09),transparent 68%)}
+  background:radial-gradient(ellipse at 50% 0%,rgba(138,210,205,.09),transparent 68%)}
 header{position:fixed;top:calc(16px + env(safe-area-inset-top));left:22px;right:22px;display:flex;justify-content:space-between;
   font-size:8px;letter-spacing:.2em;text-transform:uppercase;pointer-events:none}
 header .who{color:rgba(232,244,243,.6)}
-header .where{color:rgba(24,224,208,.8)}
+header .where{color:rgba(138,210,205,.8)}
 .hud{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:22px;right:22px;display:flex;justify-content:space-between;
   font-size:7.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(232,244,243,.4);pointer-events:none}
-.hud b{font-weight:400;color:rgba(24,224,208,.85)}
+.hud b{font-weight:400;color:rgba(138,210,205,.85)}
 .hud span{white-space:nowrap}
 @media (max-width:370px){ .hud{font-size:7px;letter-spacing:.12em} }
 #curtain{position:fixed;inset:0;z-index:40;pointer-events:auto}
@@ -40,7 +42,7 @@ header .where{color:rgba(24,224,208,.8)}
 #curtain.open .ct.top{transform:translateY(-100%)}
 #curtain.open .ct.bot{transform:translateY(100%)}
 #curtain .ctline{position:absolute;left:50%;top:50%;height:1px;width:0;transform:translate(-50%,-50%);
-  background:linear-gradient(90deg,rgba(24,224,208,0),rgba(24,224,208,.9),rgba(24,224,208,0));
+  background:linear-gradient(90deg,rgba(138,210,205,0),rgba(138,210,205,.9),rgba(138,210,205,0));
   transition:width .46s cubic-bezier(.3,.7,.2,1),opacity .5s ease}
 #curtain.line .ctline{width:86%}
 #curtain.open .ctline{opacity:0}
@@ -48,8 +50,8 @@ header .where{color:rgba(24,224,208,.8)}
   font-size:9px;letter-spacing:.34em;text-transform:uppercase;color:rgba(232,244,243,.72);
   opacity:0;transition:opacity .34s ease,transform .5s cubic-bezier(.3,.7,.2,1)}
 #curtain .ctword span{display:block}
-#curtain .ctword i{display:block;width:3px;height:3px;border-radius:50%;background:#18e0d0;margin:11px auto 0;
-  box-shadow:0 0 8px rgba(24,224,208,.9)}
+#curtain .ctword i{display:block;width:3px;height:3px;border-radius:50%;background:#8ad2cd;margin:11px auto 0;
+  box-shadow:0 0 8px rgba(138,210,205,.9)}
 #curtain.word .ctword{opacity:1}
 #curtain.open .ctword{opacity:0;transform:translateY(-62%)}
 .n{opacity:0;transition:opacity .7s ease}
@@ -58,16 +60,42 @@ header .where{color:rgba(24,224,208,.8)}
   letter-spacing:.22em;text-transform:uppercase;color:rgba(232,244,243,.28);pointer-events:none;transition:opacity 1.2s ease}
 .hint.off{opacity:0}
 .tag{position:fixed;left:0;right:0;top:calc(50% - 12px);text-align:center;pointer-events:none}
-.n{position:fixed;left:0;top:0;will-change:transform;text-align:center;padding:10px 14px;cursor:pointer}
-.n .nm{font-family:'Quicksand',sans-serif;font-weight:300;font-size:38px;line-height:1.05;letter-spacing:-.015em;color:#eaf7f6;
-  text-shadow:0 0 22px rgba(4,8,10,.95),0 0 8px rgba(4,8,10,.9)}
-.n .hd{font-family:'JetBrains Mono',monospace;font-size:7px;letter-spacing:.2em;text-transform:uppercase;
-  color:rgba(24,224,208,.6);margin-top:6px;transition:color .2s}
-.n.ghost{opacity:0;pointer-events:none}
-.n.ghost .nm{font-size:38px;color:#18e0d0;text-shadow:none}
-.n.ghost .hd{display:none}
-.n.grab .nm{color:#18e0d0}
-.n.grab .hd{color:rgba(24,224,208,.95)}
+.n{position:fixed;left:0;top:0;will-change:transform;cursor:pointer;padding:0}
+.n .card{position:relative;width:184px;padding:11px 13px 14px;border-radius:2px;
+  background:radial-gradient(140% 120% at 0% -10%,rgba(138,210,205,.06),rgba(6,20,22,0) 55%),
+             linear-gradient(180deg,rgba(10,21,23,.94),rgba(4,10,11,.97));
+  box-shadow:0 28px 44px -28px rgba(0,0,0,.95),inset 0 1px 0 rgba(195,236,234,.06),
+             inset 0 0 0 1px rgba(195,236,234,.035);
+  transform:rotate(var(--rot,0deg));transition:transform .45s cubic-bezier(.3,.7,.2,1),box-shadow .35s ease,background .35s ease}
+.n .row{display:flex;align-items:center;gap:9px;height:8px}
+.n .idx{font-size:6.5px;letter-spacing:.16em;color:rgba(138,210,205,.62);line-height:1}
+.n .rule{flex:1;height:1px;background:linear-gradient(90deg,rgba(138,210,205,.58),rgba(138,210,205,.05));transition:background .35s ease}
+.n .arw{font-size:9px;color:rgba(138,210,205,.58);line-height:1;transition:color .2s}
+.n .nm{display:block;margin-top:10px;font-family:'Quicksand',sans-serif;font-weight:300;font-size:22px;line-height:1;
+  letter-spacing:-.012em;color:#eaf7f6;transition:color .2s}
+.n .hd{display:block;margin-top:8px;font-size:6.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:rgba(232,244,243,.32);transition:color .2s}
+.n.ghost{display:none}
+.n.grab .card{transform:rotate(0deg) scale(1.04);
+  box-shadow:0 34px 60px -26px rgba(0,0,0,.96),0 0 0 1px rgba(138,210,205,.2),inset 0 1px 0 rgba(195,236,234,.12)}
+.n.grab .nm{color:#c3ecea}
+.n.grab .hd{color:rgba(138,210,205,.72)}
+.n.grab .rule{background:linear-gradient(90deg,rgba(138,210,205,.85),rgba(138,210,205,.12))}
+.n.grab .arw{color:#8ad2cd}
+
+@media (min-width:900px){
+  header{top:34px;left:40px;right:40px;font-size:9px;letter-spacing:.22em}
+  .hud{bottom:32px;left:40px;right:40px;font-size:8.5px;letter-spacing:.2em}
+  .hint{bottom:66px;font-size:8px}
+  .vig{background:radial-gradient(ellipse at 50% 46%,transparent 56%,rgba(2,4,5,.42) 100%)}
+  .glow{height:58vh;background:radial-gradient(ellipse at 50% 0%,rgba(138,210,205,.13),transparent 70%)}
+  .n .card{width:300px;padding:17px 20px 21px;border-radius:3px}
+  .n .idx{font-size:8px}
+  .n .arw{font-size:12px}
+  .n .nm{margin-top:14px;font-size:34px}
+  .n .hd{margin-top:11px;font-size:8px;letter-spacing:.22em}
+  .n .row{height:10px;gap:12px}
+}
 @media (prefers-reduced-motion: reduce){ .hint{transition:none} }
 </style>
 </head>
@@ -80,10 +108,11 @@ header .where{color:rgba(24,224,208,.8)}
   <div class="ctword"><span>Mohab Essam</span><i></i></div>
 </div>
 <div class="glow"></div>
+<div class="pool"></div>
 <div class="vig"></div>
 <header><span class="who">Mohab Essam</span><span class="where">Cairo &middot; live wind</span></header>
 <div id="names"></div>
-<div class="hint" id="hint">throw a name &middot; tap to open</div>
+<div class="hint" id="hint">throw a card &middot; tap to open</div>
 <div class="hud"><span id="wind">wind &mdash;</span><span id="clock">&mdash;</span></div>
 <script>
 (function(){
@@ -107,21 +136,29 @@ header .where{color:rgba(24,224,208,.8)}
   }
   // ---- the five names: hanging in the wind, throwable ----
   var NODES=[], host=document.getElementById('names');
+  var ROT=[-2.4,1.8,-1.3,2.5,-1.8];
+  function cardHTML(l,i){
+    return '<div class="card" style="--rot:'+ROT[i]+'deg">'+
+      '<div class="row"><span class="idx">'+('0'+(i+1)).slice(-2)+'</span>'+
+      '<span class="rule"></span><span class="arw">&#8599;</span></div>'+
+      '<span class="nm">'+l.name+'</span>'+
+      '<span class="hd">'+l.tag+'</span></div>';
+  }
   LINKS.forEach(function(l,i){
     var d=document.createElement('div'); d.className='n';
-    d.innerHTML='<div class="nm">'+l.name+'</div><div class="hd">'+l.tag+'</div>';
+    d.innerHTML=cardHTML(l,i);
     host.appendChild(d);
     var ghosts=[];
     for(var g=0;g<2;g++){
       var gd=document.createElement('div'); gd.className='n ghost'; gd.style.opacity='0';
-      gd.innerHTML='<div class="nm">'+l.name+'</div><div class="hd">'+l.tag+'</div>';
+      gd.innerHTML=cardHTML(l,i);
       host.appendChild(gd); ghosts.push(gd);
     }
     NODES.push({l:l,el:d,ghosts:ghosts,hx:[],hy:[],ax:0,ay:0,x:0,y:0,vx:0,vy:0,ph:i*1.9,held:false,open:l.href,hw:90});
   });
   function layout(){
     // loose scatter, never a column: five names floating in the same current as the air
-    var spots=[[0.30,0.20],[0.70,0.31],[0.38,0.46],[0.66,0.62],[0.42,0.78]];
+    var spots=(window.innerWidth>=900)?[[0.22,0.26],[0.78,0.23],[0.34,0.52],[0.72,0.56],[0.50,0.81]]:[[0.34,0.20],[0.68,0.31],[0.38,0.46],[0.64,0.62],[0.44,0.78]];
     NODES.forEach(function(n,i){
       n.ax=W*spots[i][0]; n.ay=H*spots[i][1];
       var rw=n.el.getBoundingClientRect().width/2; if(rw>10) n.hw=rw;
@@ -134,10 +171,11 @@ header .where{color:rgba(24,224,208,.8)}
 
   // ---- particles: the real wind made visible ----
   var P=[], wind={deg:null,kt:0,t:0}, gust={x:-9999,y:-9999,age:9};
+  var mouse={x:-9999,y:-9999,age:9,speed:0,on:false};
   function seed(){
     P=[];
-    var count=Math.round(Math.min(1500,Math.max(520,(W*H)/260)));
-    for(var i=0;i<count;i++) P.push({x:Math.random()*W,y:Math.random()*H,l:14+Math.random()*26,a:.04+Math.random()*.15,s:.45+Math.random()*.85,c:Math.random()<.12?'#9df6ee':'#18e0d0'});
+    var count=Math.round(Math.min(W>=900?2400:1500,Math.max(520,(W*H)/260)));
+    for(var i=0;i<count;i++) P.push({x:Math.random()*W,y:Math.random()*H,l:(W>=900?20:14)+Math.random()*(W>=900?34:26),a:(W>=900?.08:.04)+Math.random()*(W>=900?.16:.15),s:.45+Math.random()*.85,c:Math.random()<.12?'#c3ecea':'#8ad2cd'});
   }
   seed(); window.addEventListener('resize',seed);
 
@@ -169,10 +207,11 @@ header .where{color:rgba(24,224,208,.8)}
   }
   function draw(){
     ctx.clearRect(0,0,W,H);
+    mouse.age+=0.016; mouse.speed*=0.93;
     var wv=windVec();
     if(gust.age<0.8){
       var rr=gust.age*760, al=(1-gust.age/0.8)*0.45;
-      ctx.strokeStyle='rgba(24,224,208,'+al.toFixed(3)+')'; ctx.lineWidth=1.4;
+      ctx.strokeStyle='rgba(138,210,205,'+al.toFixed(3)+')'; ctx.lineWidth=1.4;
       ctx.beginPath(); ctx.arc(gust.x,gust.y,rr,0,6.283); ctx.stroke();
     }
     ctx.lineCap='round';
@@ -188,6 +227,14 @@ header .where{color:rgba(24,224,208,.8)}
         var gx2=p.x-gust.x, gy2=p.y-gust.y, gd4=gx2*gx2+gy2*gy2;
         if(gd4<48000&&gd4>1){ var gdd=Math.sqrt(gd4), gf=(1-gust.age/0.8)*(1-gdd/219)*90; vx+=gx2/gdd*gf; vy+=gy2/gdd*gf; }
       }
+      // the air parts around the cursor: radial push plus a swirl, so it bends instead of blowing away
+      if(mouse.on&&mouse.age<1.8){
+        var mx2=p.x-mouse.x, my2=p.y-mouse.y, md2=mx2*mx2+my2*my2;
+        if(md2<40000&&md2>1){
+          var mdd=Math.sqrt(md2), mf=(1-mdd/200)*(26+mouse.speed*1.8)*(1-mouse.age/1.8);
+          vx+=mx2/mdd*mf-my2/mdd*mf*0.5; vy+=my2/mdd*mf+mx2/mdd*mf*0.5;
+        }
+      }
       var nx=p.x+vx*T, ny=p.y+vy*T;
       // trail behind the particle
       var tx=nx-(vx*T*p.l), ty=ny-(vy*T*p.l);
@@ -200,7 +247,7 @@ header .where{color:rgba(24,224,208,.8)}
     drawRain(T);
   }
   // rain falls through the same field: thin ticks, leaning with the real wind
-  var RB=[[ 'rgba(157,246,238,.13)',0.8 ],[ 'rgba(200,250,245,.22)',1.05 ],[ 'rgba(216,245,242,.29)',1.3 ]];
+  var RB=[[ 'rgba(195,236,234,.13)',0.8 ],[ 'rgba(214,240,238,.22)',1.05 ],[ 'rgba(226,244,242,.29)',1.3 ]];
   function drawRain(T){
     if(!rain.drops.length) return;
     var wv=windVec(), lean=wv.x*26;
@@ -229,7 +276,7 @@ header .where{color:rgba(24,224,208,.8)}
   }
   function physics(dt){
     var wv=windVec();
-    var M=64;  // safe margin so a name never sits under the chrome
+    var M=(W>=900)?100:64;  // safe margin so a card never sits under the chrome
     for(var i=0;i<NODES.length;i++){
       var n=NODES[i];
       if(!n.held){
@@ -241,7 +288,7 @@ header .where{color:rgba(24,224,208,.8)}
         n.vx+=(cx*flow+wv.x*wv.mag*2.4)*dt*7;
         n.vy+=(cy*flow+wv.y*wv.mag*2.4)*dt*7;
         // soft walls
-        var lo=n.hw*0.86+6, hi=W-n.hw*0.86-6;
+        var lo=n.hw+20, hi=W-n.hw-20;
         if(n.x<lo) n.vx+=(lo-n.x)*1.2*dt*10;
         if(n.x>hi) n.vx-=(n.x-hi)*1.2*dt*10;
         if(n.y<M+30) n.vy+=(M+30-n.y)*0.9*dt*10;
@@ -249,7 +296,7 @@ header .where{color:rgba(24,224,208,.8)}
         // keep the five apart
         for(var j=0;j<NODES.length;j++){
           if(j===i) continue;
-          var o=NODES[j], dx=n.x-o.x, dy=n.y-o.y, d2=dx*dx+dy*dy, R=132;
+          var o=NODES[j], dx=n.x-o.x, dy=n.y-o.y, d2=dx*dx+dy*dy, R=(W>=900?286:172);
           if(d2<R*R&&d2>1){ var d=Math.sqrt(d2), push=(R-d)/R*90; n.vx+=dx/d*push*dt; n.vy+=dy/d*push*dt; }
         }
         if(gust.age<0.8){
@@ -271,8 +318,7 @@ header .where{color:rgba(24,224,208,.8)}
           gd3.style.opacity=(0.16/(g2+1)).toFixed(3);
         }
       }
-      var skew=Math.max(-8,Math.min(8,n.vx*0.22));
-      n.el.style.transform='translate('+Math.round(n.x)+'px,'+Math.round(n.y)+'px) translate(-50%,-50%) skewX('+skew.toFixed(1)+'deg)';
+      n.el.style.transform='translate('+Math.round(n.x)+'px,'+Math.round(n.y)+'px) translate(-50%,-50%)';
     }
   }
   var last=performance.now();
@@ -327,6 +373,13 @@ header .where{color:rgba(24,224,208,.8)}
   cv.addEventListener('mousedown',start);
   cv.addEventListener('mousemove',move);
   window.addEventListener('mouseup',end);
+  window.addEventListener('pointermove',function(e){
+    if(e.pointerType&&e.pointerType!=='mouse') return;
+    var mdx=e.clientX-mouse.x, mdy=e.clientY-mouse.y;
+    if(mouse.on) mouse.speed=Math.min(70,mouse.speed*0.55+Math.min(90,Math.sqrt(mdx*mdx+mdy*mdy))*0.9);
+    mouse.x=e.clientX; mouse.y=e.clientY; mouse.on=true; mouse.age=0;
+  },{passive:true});
+  window.addEventListener('mouseout',function(e){ if(!e.relatedTarget) mouse.on=false; });
   NODES.forEach(function(n){
     n.el.addEventListener('touchstart',function(e){ start(e); },{passive:true});
     n.el.addEventListener('mousedown',function(e){ start(e); });
