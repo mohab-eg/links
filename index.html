@@ -14,77 +14,72 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#04080a;overflow:hidden;position:fixed;inset:0;touch-action:none;
   -webkit-user-select:none;user-select:none;font-family:'JetBrains Mono',monospace}
-#field{position:fixed;inset:0;width:100%;height:100%;display:block}
-.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 38%,rgba(2,4,5,.62) 100%)}
-.glow{position:fixed;left:50%;top:-10%;width:150vw;height:46vh;transform:translateX(-50%);pointer-events:none;
-  background:radial-gradient(ellipse at 50% 0%,rgba(24,224,208,.09),transparent 68%)}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:calc(60px + env(safe-area-inset-top)) 0 calc(52px + env(safe-area-inset-bottom))}
 header{position:fixed;top:calc(16px + env(safe-area-inset-top));left:22px;right:22px;display:flex;justify-content:space-between;
-  font-size:8px;letter-spacing:.2em;text-transform:uppercase;pointer-events:none}
+  font-size:8px;letter-spacing:.2em;text-transform:uppercase;pointer-events:none;z-index:5}
 header .who{color:rgba(232,244,243,.6)}
 header .where{color:rgba(24,224,208,.8)}
 .hud{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:22px;right:22px;display:flex;justify-content:space-between;
-  font-size:7.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(232,244,243,.4);pointer-events:none}
+  font-size:7.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(232,244,243,.4);pointer-events:none;z-index:5}
 .hud b{font-weight:400;color:rgba(24,224,208,.85)}
-.hud span{white-space:nowrap}
-@media (max-width:370px){ .hud{font-size:7px;letter-spacing:.12em} }
-#curtain{position:fixed;inset:0;z-index:40;pointer-events:auto}
-#curtain .ct{position:absolute;left:0;right:0;height:50.2%;background:#04080a;
-  transition:transform .82s cubic-bezier(.76,0,.24,1)}
-#curtain .ct.top{top:0}
-#curtain .ct.bot{bottom:0}
-#curtain.open .ct.top{transform:translateY(-100%)}
-#curtain.open .ct.bot{transform:translateY(100%)}
-#curtain .ctline{position:absolute;left:50%;top:50%;height:1px;width:0;transform:translate(-50%,-50%);
-  background:linear-gradient(90deg,rgba(24,224,208,0),rgba(24,224,208,.9),rgba(24,224,208,0));
-  transition:width .46s cubic-bezier(.3,.7,.2,1),opacity .5s ease}
-#curtain.line .ctline{width:86%}
-#curtain.open .ctline{opacity:0}
-#curtain .ctword{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;
-  font-size:9px;letter-spacing:.34em;text-transform:uppercase;color:rgba(232,244,243,.72);
-  opacity:0;transition:opacity .34s ease,transform .5s cubic-bezier(.3,.7,.2,1)}
-#curtain .ctword span{display:block}
-#curtain .ctword i{display:block;width:3px;height:3px;border-radius:50%;background:#18e0d0;margin:11px auto 0;
-  box-shadow:0 0 8px rgba(24,224,208,.9)}
-#curtain.word .ctword{opacity:1}
-#curtain.open .ctword{opacity:0;transform:translateY(-62%)}
-.n{opacity:0;transition:opacity .7s ease}
-.n.in{opacity:1}
-.hint{position:fixed;left:0;right:0;bottom:calc(44px + env(safe-area-inset-bottom));text-align:center;font-size:7.5px;
-  letter-spacing:.22em;text-transform:uppercase;color:rgba(232,244,243,.28);pointer-events:none;transition:opacity 1.2s ease}
-.hint.off{opacity:0}
-.tag{position:fixed;left:0;right:0;top:calc(50% - 12px);text-align:center;pointer-events:none}
-.n{position:fixed;left:0;top:0;will-change:transform;text-align:center;padding:10px 14px;cursor:pointer}
-.n .nm{font-family:'Quicksand',sans-serif;font-weight:300;font-size:38px;line-height:1.05;letter-spacing:-.015em;color:#eaf7f6;
-  text-shadow:0 0 22px rgba(4,8,10,.95),0 0 8px rgba(4,8,10,.9)}
-.n .hd{font-family:'JetBrains Mono',monospace;font-size:7px;letter-spacing:.2em;text-transform:uppercase;
-  color:rgba(24,224,208,.6);margin-top:6px;transition:color .2s}
-.n.ghost{opacity:0;pointer-events:none}
-.n.ghost .nm{font-size:38px;color:#18e0d0;text-shadow:none}
-.n.ghost .hd{display:none}
-.n.grab .nm{color:#18e0d0}
-.n.grab .hd{color:rgba(24,224,208,.95)}
-@media (prefers-reduced-motion: reduce){ .hint{transition:none} }
+/* the board fills the screen: a matrix of dark flaps, with one lit row for the name */
+#board{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transform-origin:50% 50%;will-change:transform}
+#matrix{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;
+  pointer-events:none}
+.mrow{display:flex;gap:3px}
+.cell{position:relative;background:#070d10;border-radius:2px;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.03),inset 0 -1px 0 rgba(0,0,0,.75),0 0 0 .5px rgba(24,224,208,.045)}
+.cell::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.72);pointer-events:none}
+.cell i{font-style:normal;font-family:'JetBrains Mono',monospace;font-weight:500;line-height:1;
+  color:#eaf7f6;display:block;will-change:transform}
+.mcell i{color:rgba(24,224,208,.10);font-size:11px}
+.cell.mcell{box-shadow:inset 0 1px 0 rgba(255,255,255,.022),inset 0 -1px 0 rgba(0,0,0,.7),0 0 0 .5px rgba(24,224,208,.035)}
+#nameRow{position:relative;display:flex;gap:3px;z-index:2}
+#nameRow .cell{width:34px;height:52px;background:#0a1216;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 -1px 0 rgba(0,0,0,.8),0 0 0 .5px rgba(24,224,208,.14),0 0 24px rgba(4,8,10,.9)}
+#nameRow .cell i{font-size:23px}
+#nameRow .cell.f i{transform:rotateX(88deg)}
+#nameRow .cell i{transition:transform .1s ease-in;transform-origin:50% 50%}
+.handle{position:relative;z-index:2;text-align:center;margin-top:18px;font-size:8px;letter-spacing:.28em;
+  text-transform:uppercase;color:rgba(24,224,208,.75);opacity:0;transition:opacity .55s ease}
+.handle.on{opacity:1}
+#marks{position:relative;z-index:2;display:flex;gap:10px;justify-content:center;margin-top:26px;opacity:0;transition:opacity .6s ease}
+#marks.on{opacity:1}
+#marks span{width:18px;height:2px;background:rgba(232,244,243,.16);transition:background .3s ease,transform .3s ease;pointer-events:auto}
+#marks span.on{background:rgba(24,224,208,.9);transform:scaleY(2)}
+#hint{position:fixed;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom));text-align:center;
+  font-size:7.5px;letter-spacing:.22em;text-transform:uppercase;color:rgba(232,244,243,.26);
+  pointer-events:none;transition:opacity .8s ease;z-index:5}
+#hint.off{opacity:0}
+#curtain{position:fixed;inset:0;z-index:40;background:#04080a;pointer-events:auto;transition:opacity .55s ease}
+#curtain .cline{position:absolute;left:50%;top:50%;height:1px;width:0;transform:translate(-50%,-50%);
+  background:linear-gradient(90deg,rgba(24,224,208,0),rgba(24,224,208,.85),rgba(24,224,208,0));
+  transition:width .55s cubic-bezier(.3,.7,.2,1),opacity .4s ease}
+#curtain.line .cline{width:74%}
+#curtain.gone{opacity:0}
+@media (prefers-reduced-motion: reduce){ .cell i,#curtain,#board{transition:none!important} }
 </style>
 </head>
 <body>
-<canvas id="field"></canvas>
-<div id="curtain">
-  <div class="ct top"></div>
-  <div class="ct bot"></div>
-  <div class="ctline"></div>
-  <div class="ctword"><span>Mohab Essam</span><i></i></div>
+<header><span class="who">Mohab Essam</span><span class="where" id="ch">ch 01 / 05</span></header>
+<div id="app">
+  <div id="board">
+    <div id="matrix"></div>
+    <div id="nameRow"></div>
+    <div class="handle" id="handle">&nbsp;</div>
+    <div id="marks"></div>
+  </div>
 </div>
-<div class="glow"></div>
-<div class="vig"></div>
-<header><span class="who">Mohab Essam</span><span class="where">Cairo &middot; live wind</span></header>
-<div id="names"></div>
-<div class="hint" id="hint">throw a name &middot; tap to open</div>
-<div class="hud"><span id="wind">wind &mdash;</span><span id="clock">&mdash;</span></div>
+<div id="hint">swipe &middot; tap the name to open</div>
+<div class="hud"><span id="left">flap board <b>live</b></span><span id="right">05 links</span></div>
+<div id="curtain"><div class="cline"></div></div>
 <script>
 (function(){
   var LINKS=[
@@ -94,293 +89,183 @@ header .where{color:rgba(24,224,208,.8)}
     {name:'X',        tag:'@iMohabEssam',   href:'https://x.com/iMohabEssam'},
     {name:'LinkedIn', tag:'/in/imohabessam',href:'https://www.linkedin.com/in/imohabessam'}
   ];
+  var N=10, GLYPHS='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var cv=document.getElementById('field'), ctx=cv.getContext('2d');
-  var W,H,DPR;
-  function size(){
-    DPR=Math.min(2.5,window.devicePixelRatio||1);
-    W=window.innerWidth; H=window.innerHeight;
-    cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
-    cv.style.width=W+'px'; cv.style.height=H+'px';
-    ctx.setTransform(DPR,0,0,DPR,0,0);
-    layout();
+  var qs=new URLSearchParams(location.search);
+  var cur=Math.max(0,Math.min(4,parseInt(qs.get('ch')||'1',10)-1));
+  var busy=false, started=false, introDone=false;
+
+  var board=document.getElementById('board'), matrix=document.getElementById('matrix'),
+      nameRow=document.getElementById('nameRow'), cells=[], mrows=[];
+  for(var i=0;i<N;i++){
+    var d=document.createElement('div'); d.className='cell';
+    var s=document.createElement('i'); s.textContent=' '; d.appendChild(s);
+    nameRow.appendChild(d); cells.push({el:d,ch:s});
   }
-  // ---- the five names: hanging in the wind, throwable ----
-  var NODES=[], host=document.getElementById('names');
-  LINKS.forEach(function(l,i){
-    var d=document.createElement('div'); d.className='n';
-    d.innerHTML='<div class="nm">'+l.name+'</div><div class="hd">'+l.tag+'</div>';
-    host.appendChild(d);
-    var ghosts=[];
-    for(var g=0;g<2;g++){
-      var gd=document.createElement('div'); gd.className='n ghost'; gd.style.opacity='0';
-      gd.innerHTML='<div class="nm">'+l.name+'</div><div class="hd">'+l.tag+'</div>';
-      host.appendChild(gd); ghosts.push(gd);
+  function buildMatrix(){
+    matrix.innerHTML=''; mrows=[];
+    var W=window.innerWidth, H=window.innerHeight;
+    var gap=3, cellW=Math.floor((W-2*12-(N-1)*gap)/N);
+    var cellH=Math.round(cellW*1.32);
+    var avail=H-2*12;
+    var rows=Math.max(6,Math.floor((avail+gap)/(cellH+gap)));
+    for(var r=0;r<rows;r++){
+      var row=document.createElement('div'); row.className='mrow';
+      var rc=[];
+      for(var c=0;c<N;c++){
+        var d=document.createElement('div'); d.className='cell mcell';
+        d.style.width=cellW+'px'; d.style.height=cellH+'px';
+        var s=document.createElement('i'); s.textContent=' '; d.appendChild(s);
+        row.appendChild(d); rc.push({el:d,ch:s});
+      }
+      matrix.appendChild(row); mrows.push(rc);
     }
-    NODES.push({l:l,el:d,ghosts:ghosts,hx:[],hy:[],ax:0,ay:0,x:0,y:0,vx:0,vy:0,ph:i*1.9,held:false,open:l.href,hw:90});
+  }
+  buildMatrix(); window.addEventListener('resize',buildMatrix);
+
+  var marks=document.getElementById('marks');
+  LINKS.forEach(function(l,i){
+    var s=document.createElement('span'); s.dataset.i=i;
+    s.addEventListener('click',function(e){ e.stopPropagation(); go(i); });
+    marks.appendChild(s);
   });
-  function layout(){
-    // loose scatter, never a column: five names floating in the same current as the air
-    var spots=[[0.30,0.20],[0.70,0.31],[0.38,0.46],[0.66,0.62],[0.42,0.78]];
-    NODES.forEach(function(n,i){
-      n.ax=W*spots[i][0]; n.ay=H*spots[i][1];
-      var rw=n.el.getBoundingClientRect().width/2; if(rw>10) n.hw=rw;
-      if(!n.init){ n.x=n.ax; n.y=n.ay; n.init=true; }
-      else { n.x+=(n.ax-n.x)*0.4; n.y+=(n.ay-n.y)*0.4; }
-      n.el.style.transform='translate('+Math.round(n.x)+'px,'+Math.round(n.y)+'px) translate(-50%,-50%)';
+
+  function glyph(){ return GLYPHS.charAt(Math.floor(Math.random()*GLYPHS.length)); }
+  function flap(c,ch,dur,delay){
+    setTimeout(function(){
+      c.el.classList.add('f');
+      setTimeout(function(){ c.ch.textContent=ch; }, dur*0.5);
+      setTimeout(function(){ c.el.classList.remove('f'); }, dur);
+    }, delay);
+  }
+  // the name lands: every flap spins a few letters and settles, staggered left to right
+  function setWord(word,opts){
+    opts=opts||{};
+    var spins=opts.spins===undefined?3:opts.spins;
+    var stagger=opts.stagger===undefined?26:opts.stagger;
+    var dur=opts.dur||105;
+    for(var i=0;i<N;i++){
+      (function(i){
+        var target=(word.charAt(i)||' ').toUpperCase();
+        if(reduced){ cells[i].ch.textContent=target; return; }
+        var seq=[];
+        for(var k=0;k<spins;k++) seq.push(glyph());
+        seq.push(target);
+        var t=i*stagger;
+        seq.forEach(function(g,idx){ flap(cells[i],g,dur,t+idx*(dur+14)); });
+      })(i);
+    }
+    return spins*(dur+14)+N*stagger;
+  }
+  // the whole board breathes: a slow wave of dim glyphs across the matrix
+  function wave(strength){
+    var rows=mrows.length;
+    for(var r=0;r<rows;r++){
+      for(var c=0;c<N;c++){
+        (function(rc,r,c){
+          var dist=Math.abs(r-rows/2)/rows+Math.abs(c-(N-1)/2)/N;
+          var delay=dist*380+Math.random()*90;
+          var spins=1+Math.round(Math.random()*(strength||1));
+          var seq=[];
+          for(var k=0;k<spins;k++) seq.push(glyph());
+          seq.push(' ');
+          seq.forEach(function(g,idx){ flap(rc,g,90,delay+idx*105); });
+        })(mrows[r][c],r,c);
+      }
+    }
+  }
+  function show(i,animate){
+    cur=i;
+    var l=LINKS[i];
+    document.getElementById('handle').classList.remove('on');
+    document.getElementById('ch').textContent='ch '+('0'+(i+1)).slice(-2)+' / 05';
+    var ms=marks.children;
+    for(var k=0;k<ms.length;k++) ms[k].className=(k===i?'on':'');
+    var total=setWord(l.name,{spins:animate?3:0,stagger:animate?26:0});
+    wave(animate?1:0);
+    setTimeout(function(){
+      document.getElementById('handle').innerHTML=l.tag;
+      document.getElementById('handle').classList.add('on');
+      document.getElementById('marks').classList.add('on');
+    }, animate?total+70:40);
+    busy=true; setTimeout(function(){ busy=false; }, animate?total+170:40);
+  }
+  function go(i){
+    if(busy) return;
+    show((i+LINKS.length)%LINKS.length,true);
+    var h=document.getElementById('hint'); if(h) h.classList.add('off');
+  }
+  function openCurrent(){ try{ window.open(LINKS[cur].href,'_blank','noopener'); }catch(e){} }
+
+  // ---- gestures ----
+  var sx=0, sy=0, down=false, moved=false, t0=0;
+  function P(e){ var p=e.touches?e.touches[0]:e; return {x:p.clientX,y:p.clientY}; }
+  function down_(e){ var p=P(e); down=true; moved=false; sx=p.x; sy=p.y; t0=Date.now(); }
+  function move_(e){ if(!down) return; var p=P(e); if(Math.abs(p.x-sx)>8||Math.abs(p.y-sy)>8) moved=true; }
+  function up_(e){
+    if(!down) return; down=false;
+    var p=e.changedTouches?e.changedTouches[0]:e;
+    var dx=(p.clientX||sx)-sx, dy=(p.clientY||sy)-sy;
+    if(Math.abs(dx)>34&&Math.abs(dx)>Math.abs(dy)){ go(cur+(dx<0?1:-1)); return; }
+    if(!moved&&Date.now()-t0<520) openCurrent();
+  }
+  ['touchstart','mousedown'].forEach(function(ev){ document.addEventListener(ev,down_,{passive:true}); });
+  ['touchmove','mousemove'].forEach(function(ev){ document.addEventListener(ev,move_,{passive:true}); });
+  ['touchend','mouseup'].forEach(function(ev){ document.addEventListener(ev,up_,{passive:true}); });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight') go(cur+1);
+    if(e.key==='ArrowLeft') go(cur-1);
+    if(e.key==='Enter') openCurrent();
+  });
+
+  // ---- the intro: black, the line, the curtain lifts, the board rises out of the dark and spins itself up ----
+  var curtain=document.getElementById('curtain');
+  function spinUp(){
+    // the board starts collapsed at the centre, then rises and scales until it fills the screen
+    board.style.transition='none';
+    board.style.transform='scale(.12)';
+    board.style.opacity='0.15';
+    requestAnimationFrame(function(){
+      board.style.transition='transform 1.15s cubic-bezier(.16,.86,.24,1),opacity .7s ease';
+      board.style.transform='scale(1)';
+      board.style.opacity='1';
+      // every flap on the board starts turning as it rises
+      var rows=mrows.length;
+      for(var r=0;r<rows;r++){
+        for(var c=0;c<N;c++){
+          (function(rc,r,c){
+            var dist=Math.abs(r-rows/2)/(rows/2)+Math.abs(c-(N-1)/2)/(N/2);
+            var delay=dist*300+Math.random()*120;
+            var seq=[];
+            for(var k=0;k<3;k++) seq.push(glyph());
+            seq.push(' ');
+            seq.forEach(function(g,idx){ flap(rc,g,92,delay+idx*108); });
+          })(mrows[r][c],r,c);
+        }
+      }
     });
   }
-  size(); window.addEventListener('resize',size);
-
-  // ---- particles: the real wind made visible ----
-  var P=[], wind={deg:null,kt:0,t:0}, gust={x:-9999,y:-9999,age:9};
-  function seed(){
-    P=[];
-    var count=Math.round(Math.min(1500,Math.max(520,(W*H)/260)));
-    for(var i=0;i<count;i++) P.push({x:Math.random()*W,y:Math.random()*H,l:14+Math.random()*26,a:.04+Math.random()*.15,s:.45+Math.random()*.85,c:Math.random()<.12?'#9df6ee':'#18e0d0'});
-  }
-  seed(); window.addEventListener('resize',seed);
-
-  // ---- rain: the same weather, and only when it is really falling ----
-  var rain={on:false,mm:0,forced:false,drops:[]};
-  var qs=new URLSearchParams(location.search);
-  var forcedMm=null;
-  if(qs.has('rain')){ var fr=parseFloat(qs.get('rain')); if(isNaN(fr)) fr=0; if(fr===1) fr=0.6; else if(fr===2) fr=2.4; else if(fr===3) fr=8; forcedMm=fr; rain.forced=true; }
-  function rainLevel(mm){ if(!(mm>0.02)) return 0; if(mm<1) return 1; if(mm<4) return 2; return 3; }
-  function seedRain(){
-    rain.drops=[];
-    var lv=rainLevel(rain.mm); if(!lv) return;
-    var mult=[0,0.9,1.7,2.7][lv];
-    var n=Math.round(Math.min(360,Math.max(90,(W*H)/2600*mult)));
-    for(var i=0;i<n;i++){
-      var b=Math.random()<.55?0:(Math.random()<.72?1:2);
-      rain.drops.push({x:Math.random()*W*1.1-W*0.05,y:Math.random()*H,l:(11+Math.random()*15)*(1+lv*0.22),v:(430+Math.random()*250)*(1+lv*0.12),b:b});
-    }
-  }
-  window.addEventListener('resize',seedRain);
-
-  var t=0;
-  function windVec(){
-    if(wind.deg===null) return {x:0.35,y:-0.12,mag:1};
-    var from=wind.deg*Math.PI/180;
-    var dx=-Math.sin(from), dy=Math.cos(from);   // wind blows toward (deg+180)
-    var m=Math.min(3.4,0.25+wind.kt*0.5);
-    return {x:dx*m,y:dy*m,mag:m};
-  }
-  function draw(){
-    ctx.clearRect(0,0,W,H);
-    var wv=windVec();
-    if(gust.age<0.8){
-      var rr=gust.age*760, al=(1-gust.age/0.8)*0.45;
-      ctx.strokeStyle='rgba(24,224,208,'+al.toFixed(3)+')'; ctx.lineWidth=1.4;
-      ctx.beginPath(); ctx.arc(gust.x,gust.y,rr,0,6.283); ctx.stroke();
-    }
-    ctx.lineCap='round';
-    var T=0.016;
-    ctx.globalAlpha=1;
-    for(var i=0;i<P.length;i++){
-      var p=P[i];
-      var fx=p.x*0.0105, fy=p.y*0.0105;
-      var cx=Math.sin(fy+t*0.55)*0.9+0.55*Math.sin((fx+fy)*1.6-t*0.35);
-      var cy=Math.cos(fx-t*0.45)*0.9+0.55*Math.cos((fx-fy)*1.5+t*0.4);
-      var vx=(wv.x*30+cx*21)*p.s, vy=(wv.y*30+cy*21)*p.s;
-      if(gust.age<0.8){
-        var gx2=p.x-gust.x, gy2=p.y-gust.y, gd4=gx2*gx2+gy2*gy2;
-        if(gd4<48000&&gd4>1){ var gdd=Math.sqrt(gd4), gf=(1-gust.age/0.8)*(1-gdd/219)*90; vx+=gx2/gdd*gf; vy+=gy2/gdd*gf; }
-      }
-      var nx=p.x+vx*T, ny=p.y+vy*T;
-      // trail behind the particle
-      var tx=nx-(vx*T*p.l), ty=ny-(vy*T*p.l);
-      ctx.strokeStyle=p.c; ctx.globalAlpha=Math.min(1,p.a*1.6); ctx.lineWidth=p.s*1.15;
-      ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(nx,ny); ctx.stroke();
-      p.x=nx; p.y=ny;
-      if(p.x<-30)p.x=W+30; if(p.x>W+30)p.x=-30; if(p.y<-30)p.y=H+30; if(p.y>H+30)p.y=-30;
-    }
-    ctx.globalAlpha=1;
-    drawRain(T);
-  }
-  // rain falls through the same field: thin ticks, leaning with the real wind
-  var RB=[[ 'rgba(157,246,238,.13)',0.8 ],[ 'rgba(200,250,245,.22)',1.05 ],[ 'rgba(216,245,242,.29)',1.3 ]];
-  function drawRain(T){
-    if(!rain.drops.length) return;
-    var wv=windVec(), lean=wv.x*26;
-    for(var b=0;b<3;b++){
-      ctx.strokeStyle=RB[b][0]; ctx.lineWidth=RB[b][1]; ctx.globalAlpha=1;
-      ctx.beginPath();
-      for(var i=0;i<rain.drops.length;i++){
-        var d=rain.drops[i]; if(d.b!==b) continue;
-        var vx=lean, vy=d.v;
-        var nx=d.x+vx*T, ny=d.y+vy*T;
-        if(gust.age<0.8){
-          var gx=nx-gust.x, gy=ny-gust.y, gd2=gx*gx+gy*gy;
-          if(gd2<34000&&gd2>1){ var gd=Math.sqrt(gd2), f=(1-gust.age/0.8)*(1-gd/184)*3.4; nx+=gx/gd*f; ny+=gy/gd*f; }
-        }
-        var sp=Math.hypot(vx,vy)||1;
-        ctx.moveTo(nx-(vx/sp)*d.l, ny-(vy/sp)*d.l); ctx.lineTo(nx,ny);
-        d.x=nx; d.y=ny;
-      }
-      ctx.stroke();
-    }
-    for(var j=0;j<rain.drops.length;j++){
-      var d2=rain.drops[j];
-      if(d2.y>H+26){ d2.y=-26; d2.x=Math.random()*W*1.1-W*0.05; }
-      if(d2.x<-46) d2.x=W+46; if(d2.x>W+46) d2.x=-46;
-    }
-  }
-  function physics(dt){
-    var wv=windVec();
-    var M=64;  // safe margin so a name never sits under the chrome
-    for(var i=0;i<NODES.length;i++){
-      var n=NODES[i];
-      if(!n.held){
-        // the same field the air moves in, at a heavier weight
-        var fx=n.x*0.0105, fy=n.y*0.0105;
-        var cx=Math.sin(fy+t*0.55)*0.9+0.55*Math.sin((fx+fy)*1.6-t*0.35);
-        var cy=Math.cos(fx-t*0.45)*0.9+0.55*Math.cos((fx-fy)*1.5+t*0.4);
-        var flow=0.9+Math.min(2.2,wv.mag)*0.7;
-        n.vx+=(cx*flow+wv.x*wv.mag*2.4)*dt*7;
-        n.vy+=(cy*flow+wv.y*wv.mag*2.4)*dt*7;
-        // soft walls
-        var lo=n.hw*0.86+6, hi=W-n.hw*0.86-6;
-        if(n.x<lo) n.vx+=(lo-n.x)*1.2*dt*10;
-        if(n.x>hi) n.vx-=(n.x-hi)*1.2*dt*10;
-        if(n.y<M+30) n.vy+=(M+30-n.y)*0.9*dt*10;
-        if(n.y>H-M-30) n.vy-=(n.y-(H-M-30))*0.9*dt*10;
-        // keep the five apart
-        for(var j=0;j<NODES.length;j++){
-          if(j===i) continue;
-          var o=NODES[j], dx=n.x-o.x, dy=n.y-o.y, d2=dx*dx+dy*dy, R=132;
-          if(d2<R*R&&d2>1){ var d=Math.sqrt(d2), push=(R-d)/R*90; n.vx+=dx/d*push*dt; n.vy+=dy/d*push*dt; }
-        }
-        if(gust.age<0.8){
-          var gx=n.x-gust.x, gy=n.y-gust.y, gd2=gx*gx+gy*gy;
-          if(gd2<42000&&gd2>1){ var gd=Math.sqrt(gd2), f=(1-gust.age/0.8)*(1-gd/205)*150; n.vx+=gx/gd*f*dt*6; n.vy+=gy/gd*f*dt*6; }
-        }
-        var damp=Math.pow(0.14,dt);
-        n.vx*=damp; n.vy*=damp;
-        var sp=Math.hypot(n.vx,n.vy), cap=52;
-        if(sp>cap){ n.vx*=cap/sp; n.vy*=cap/sp; }
-        n.x+=n.vx*dt; n.y+=n.vy*dt;
-      }
-      n.hx.unshift(n.x); n.hy.unshift(n.y);
-      if(n.hx.length>14){ n.hx.pop(); n.hy.pop(); }
-      for(var g2=0;g2<n.ghosts.length;g2++){
-        var gd3=n.ghosts[g2], idx=(g2+1)*4;
-        if(n.hx[idx]!==undefined){
-          gd3.style.transform='translate('+Math.round(n.hx[idx])+'px,'+Math.round(n.hy[idx])+'px) translate(-50%,-50%)';
-          gd3.style.opacity=(0.16/(g2+1)).toFixed(3);
-        }
-      }
-      var skew=Math.max(-8,Math.min(8,n.vx*0.22));
-      n.el.style.transform='translate('+Math.round(n.x)+'px,'+Math.round(n.y)+'px) translate(-50%,-50%) skewX('+skew.toFixed(1)+'deg)';
-    }
-  }
-  var last=performance.now();
-  function loop(now){
-    var dt=Math.min(.05,(now-last)/1000); last=now; t+=dt; gust.age+=dt;
-    if(!reduced){ draw(); physics(dt); }
-    requestAnimationFrame(loop);
-  }
-  requestAnimationFrame(loop);
-  if(reduced){ draw(); }
-
-  // ---- gestures: throw a name, tap to open ----
-  var down=false, moved=false, sx=0, sy=0, held=null, lx=0, ly=0;
-  function near(x,y){
-    var best=null,bd=1e9;
-    for(var i=0;i<NODES.length;i++){
-      var n=NODES[i], r=n.el.getBoundingClientRect();
-      if(x>=r.left-8&&x<=r.right+8&&y>=r.top-8&&y<=r.bottom+8){ var d=Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2)); if(d<bd){bd=d;best=n;} }
-    }
-    return best;
-  }
-  function P2(e){ var p=e.touches?e.touches[0]:e; return {x:p.clientX,y:p.clientY}; }
-  function start(e){
-    var p=P2(e); down=true; moved=false; sx=p.x; sy=p.y; lx=p.x; ly=p.y;
-    held=near(p.x,p.y);
-    if(held){ held.held=true; held.el.classList.add('grab'); }
-    else { gust.x=p.x; gust.y=p.y; gust.age=0; }
-  }
-  function move(e){
-    if(!down) return; var p=P2(e);
-    if(Math.abs(p.x-sx)+Math.abs(p.y-sy)>7) moved=true;
-    if(held){
-      held.vx=(p.x-lx)*2.6; held.vy=(p.y-ly)*2.6;
-      held.x=p.x; held.y=p.y;
-      held.el.style.transform='translate('+Math.round(held.x)+'px,'+Math.round(held.y)+'px) translate(-50%,-50%)';
-    }
-    lx=p.x; ly=p.y;
-    if(e.cancelable) e.preventDefault();
-  }
-  function end(){
-    if(!down) return; down=false;
-    if(held){
-      held.held=false; held.el.classList.remove('grab');
-      if(!moved){ try{ window.open(held.open,'_blank','noopener'); }catch(e){} held.vx=0; held.vy=0; }
-      held=null;
-      var h=document.getElementById('hint'); if(h&&!h.classList.contains('off')) h.classList.add('off');
-    }
-  }
-  cv.addEventListener('touchstart',start,{passive:true});
-  cv.addEventListener('touchmove',move,{passive:false});
-  cv.addEventListener('touchend',end,{passive:true});
-  cv.addEventListener('mousedown',start);
-  cv.addEventListener('mousemove',move);
-  window.addEventListener('mouseup',end);
-  NODES.forEach(function(n){
-    n.el.addEventListener('touchstart',function(e){ start(e); },{passive:true});
-    n.el.addEventListener('mousedown',function(e){ start(e); });
-  });
-
-  // ---- real, current: the wind at Cairo airport + his clock ----
-  function clockTick(){
-    try{ document.getElementById('clock').innerHTML=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())+' <b>cairo</b>'; }catch(e){}
-  }
-  clockTick(); setInterval(clockTick,20000);
-  function updateHud(){
-    var el=document.getElementById('wind');
-    if(wind.deg===null){ el.innerHTML='wind &mdash;'; return; }
-    var s='wind '+('00'+Math.round(wind.deg)).slice(-3)+'&deg; / '+(Math.round(wind.kt*10)/10)+' kt';
-    if(rain.on) s+=' &middot; rain '+(Math.round(rain.mm*10)/10).toFixed(1)+' mm/h';
-    else s+=' &middot; '+(wind.kt<2?'calm &middot; ':'')+'dry';
-    el.innerHTML=s+' <b>live</b>';
-  }
-  function setRain(mm){
-    rain.mm=mm>0?mm:0; rain.on=rain.mm>0.02;
-    seedRain(); updateHud();
-  }
-  if(forcedMm!==null) setRain(forcedMm);
-  var WET=[51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99];
-  fetch('https://api.open-meteo.com/v1/forecast?latitude=30.11&longitude=31.40&current=wind_speed_10m,wind_direction_10m,precipitation,rain,weather_code&wind_speed_unit=kn&timezone=Africa%2FCairo')
-    .then(function(r){ return r.json(); }).then(function(j){
-      if(!j||!j.current) return;
-      var c=j.current;
-      wind.kt=c.wind_speed_10m; wind.deg=c.wind_direction_10m;
-      var mm=Math.max(c.precipitation||0,c.rain||0);
-      if(!(mm>0.02)&&WET.indexOf(c.weather_code)>-1) mm=0.3;
-      setRain(forcedMm!==null?forcedMm:mm);
-    }).catch(function(){});
-  var curtain=document.getElementById('curtain'), timers=[], revealed=false;
-  function reveal(){
-    if(revealed) return; revealed=true;
-    timers.forEach(clearTimeout); timers=[];
-    curtain.classList.add('open');
-    NODES.forEach(function(n,i){ setTimeout(function(){ n.el.classList.add('in'); }, 120+i*95); });
+  function start(){
+    if(started) return; started=true;
+    curtain.classList.add('line');
+    setTimeout(function(){ curtain.classList.add('gone'); }, 300);
     setTimeout(function(){ curtain.style.display='none'; }, 900);
+    spinUp();
+    setTimeout(function(){ setWord('MOHAB ESSAM',{spins:5,stagger:32,dur:100}); }, 800);
+    setTimeout(function(){ show(cur,true); introDone=true; }, 2600);
   }
-  function intro(){
-    if(reduced){ curtain.style.display='none'; NODES.forEach(function(n){ n.el.classList.add('in'); }); return; }
-    requestAnimationFrame(function(){ curtain.classList.add('word'); });
-    timers.push(setTimeout(function(){ curtain.classList.add('line'); }, 560));
-    timers.push(setTimeout(function(){ curtain.classList.add('open'); }, 1020));
-    timers.push(setTimeout(function(){ NODES.forEach(function(n,i){ setTimeout(function(){ n.el.classList.add('in'); }, i*95); }); }, 1080));
-    timers.push(setTimeout(function(){ curtain.style.display='none'; }, 2000));
+  if(qs.has('ch')||reduced){
+    curtain.style.display='none';
+    board.style.transform='scale(1)';
+    show(cur,false); introDone=true; started=true;
+  } else {
+    board.style.transform='scale(.12)'; board.style.opacity='0.15';
+    ['touchstart','mousedown','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){
+      if(!started){ e.preventDefault(); start(); }
+    },{passive:false}); });
+    setTimeout(start, 1200);
   }
-  ['touchstart','mousedown','keydown'].forEach(function(ev){ curtain.addEventListener(ev,function(e){ e.preventDefault(); reveal(); },{passive:false}); });
-  intro();
-
-  window.__rain=function(){ return {on:rain.on,mm:rain.mm,forced:rain.forced,drops:rain.drops.length}; };
-  window.__state=function(){ return {wind:wind, nodes:NODES.map(function(n){return {n:n.l.name,x:Math.round(n.x),y:Math.round(n.y),vx:Math.round(n.vx),vy:Math.round(n.vy)};})}; };
+  window.__board=function(){ return {cur:cur,ch:LINKS[cur].name,busy:busy,started:started,word:cells.map(function(c){return c.ch.textContent;}).join(''),cells:mrows.length*N}; };
 })();
 </script>
 </body>
