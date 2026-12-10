@@ -26,14 +26,14 @@ html,body{height:100%;background:radial-gradient(ellipse at 50% 38%,#070f11 0%,#
 .glow{position:fixed;left:50%;top:-10%;width:150vw;height:46vh;transform:translateX(-50%);pointer-events:none;
   background:radial-gradient(ellipse at 50% 0%,rgba(138,210,205,.09),transparent 68%)}
 header{position:fixed;top:calc(16px + env(safe-area-inset-top));left:22px;right:22px;display:flex;justify-content:space-between;
-  font-size:8px;letter-spacing:.2em;text-transform:uppercase;pointer-events:none}
-header .who{color:rgba(232,244,243,.6);font-size:11px;letter-spacing:.18em}
+  font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;pointer-events:none}
+header .who{color:rgba(232,244,243,.6);font-size:13px;letter-spacing:.18em}
 header .where{color:rgba(138,210,205,.8)}
 .hud{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:22px;right:22px;display:flex;justify-content:space-between;
-  font-size:7.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(232,244,243,.4);pointer-events:none}
+  font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(232,244,243,.4);pointer-events:none}
 .hud b{font-weight:400;color:rgba(138,210,205,.85)}
 .hud span{white-space:nowrap}
-@media (max-width:370px){ .hud{font-size:7px;letter-spacing:.12em} }
+@media (max-width:370px){ .hud{font-size:9px;letter-spacing:.1em} header .who{font-size:12px} }
 #curtain{position:fixed;inset:0;z-index:40;pointer-events:auto}
 #curtain .ct{position:absolute;left:0;right:0;height:50.2%;background:#04080a;
   transition:transform .82s cubic-bezier(.76,0,.24,1)}
@@ -56,8 +56,8 @@ header .where{color:rgba(138,210,205,.8)}
 #curtain.open .ctword{opacity:0;transform:translateY(-62%)}
 .n{opacity:0;transition:opacity .7s ease}
 .n.in{opacity:1}
-.hint{position:fixed;left:0;right:0;bottom:calc(44px + env(safe-area-inset-bottom));text-align:center;font-size:7.5px;
-  letter-spacing:.22em;text-transform:uppercase;color:rgba(232,244,243,.28);pointer-events:none;transition:opacity 1.2s ease}
+.hint{position:fixed;left:0;right:0;bottom:calc(44px + env(safe-area-inset-bottom));text-align:center;font-size:10px;
+  letter-spacing:.2em;text-transform:uppercase;color:rgba(232,244,243,.28);pointer-events:none;transition:opacity 1.2s ease}
 .hint.off{opacity:0}
 .tag{position:fixed;left:0;right:0;top:calc(50% - 12px);text-align:center;pointer-events:none}
 .n{position:fixed;left:0;top:0;will-change:transform;cursor:pointer;padding:0}
@@ -84,11 +84,11 @@ header .where{color:rgba(138,210,205,.8)}
 .n.grab .arw{color:#8ad2cd}
 
 @media (min-width:900px){
-  header{top:34px;left:40px;right:40px;font-size:9px;letter-spacing:.22em}
-  header .who{font-size:13px;letter-spacing:.2em}
+  header{top:34px;left:40px;right:40px;font-size:12px;letter-spacing:.22em}
+  header .who{font-size:15px;letter-spacing:.2em}
   #curtain .ctword{font-size:15px;letter-spacing:.32em}
-  .hud{bottom:32px;left:40px;right:40px;font-size:8.5px;letter-spacing:.2em}
-  .hint{bottom:66px;font-size:8px}
+  .hud{bottom:32px;left:40px;right:40px;font-size:11.5px;letter-spacing:.18em}
+  .hint{bottom:66px;font-size:11px}
   .vig{background:radial-gradient(ellipse at 50% 46%,transparent 56%,rgba(2,4,5,.42) 100%)}
   .glow{height:58vh;background:radial-gradient(ellipse at 50% 0%,rgba(138,210,205,.13),transparent 70%)}
   .n .card{width:300px;padding:17px 20px 21px;border-radius:3px}
@@ -331,7 +331,7 @@ header .where{color:rgba(138,210,205,.8)}
   function physics(dt){
     var wv=windVec();
     var M=(W>=900)?100:64;  // safe margin so a card never sits under the chrome
-    var padT=M+30, padB=M+30;   // same frame the cards always had, now measured to their edge
+    var padT=M+30, padB=(W>=900)?M+46:M+44;   // clear of the corner labels, measured to the card edge
     var i,n,nn;
     // angle and lift, so the body used for collision is the body on screen
     for(i=0;i<NODES.length;i++){
@@ -467,10 +467,27 @@ header .where{color:rgba(138,210,205,.8)}
   });
 
   // ---- real, current: the wind at Cairo airport + his clock ----
+  // the bottom line is live text, so its size adapts to what it has to say:
+  // a long wind or rain reading shrinks it just enough to stay clear of the clock
+  var hudEl=document.querySelector('.hud'), hudBase=0;
+  function fitHud(){
+    if(!hudEl) return;
+    if(!hudBase) hudBase=parseFloat(getComputedStyle(hudEl).fontSize)||10;
+    hudEl.style.fontSize=hudBase+'px';
+    var spans=hudEl.children;
+    if(spans.length<2) return;
+    var need=spans[0].scrollWidth+spans[1].scrollWidth, room=hudEl.clientWidth-14;
+    if(need>room&&need>0){
+      var f=Math.max(7.5,hudBase*room/need);
+      hudEl.style.fontSize=f.toFixed(2)+'px';
+    }
+  }
   function clockTick(){
     try{ document.getElementById('clock').innerHTML=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())+' <b>cairo</b>'; }catch(e){}
+    fitHud();
   }
   clockTick(); setInterval(clockTick,20000);
+  window.addEventListener('resize',function(){ hudBase=0; fitHud(); });
   function updateHud(){
     var el=document.getElementById('wind');
     if(wind.deg===null){ el.innerHTML='wind &mdash;'; return; }
@@ -478,6 +495,7 @@ header .where{color:rgba(138,210,205,.8)}
     if(rain.on) s+=' &middot; rain '+(Math.round(rain.mm*10)/10).toFixed(1)+' mm/h';
     else s+=' &middot; '+(wind.kt<2?'calm &middot; ':'')+'dry';
     el.innerHTML=s+' <b>live</b>';
+    fitHud();
   }
   function setRain(mm){
     rain.mm=mm>0?mm:0; rain.on=rain.mm>0.02;
