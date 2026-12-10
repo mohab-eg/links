@@ -123,7 +123,8 @@ header .where{color:rgba(138,210,205,.8)}
     {name:'Instagram',tag:'@mohab.essam',   href:'https://www.instagram.com/mohab.essam/'},
     {name:'YouTube',  tag:'@mohab_essam',   href:'https://www.youtube.com/@mohab_essam'},
     {name:'X',        tag:'@iMohabEssam',   href:'https://x.com/iMohabEssam'},
-    {name:'LinkedIn', tag:'/in/imohabessam',href:'https://www.linkedin.com/in/imohabessam'}
+    {name:'LinkedIn', tag:'/in/imohabessam',href:'https://www.linkedin.com/in/imohabessam'},
+    {name:'Twitch',   tag:'@prince_hover',  href:'https://www.twitch.tv/prince_hover'}
   ];
   var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var cv=document.getElementById('field'), ctx=cv.getContext('2d');
@@ -138,7 +139,7 @@ header .where{color:rgba(138,210,205,.8)}
   }
   // ---- the five names: hanging in the wind, throwable ----
   var NODES=[], host=document.getElementById('names');
-  var ROT=[-2.4,1.8,-1.3,2.5,-1.8];
+  var ROT=[-2.4,1.8,-1.3,2.5,-1.8,1.2];
   function cardHTML(l,i){
     return '<div class="card" style="--rot:'+ROT[i]+'deg">'+
       '<div class="row"><span class="idx">'+('0'+(i+1)).slice(-2)+'</span>'+
@@ -167,7 +168,7 @@ header .where{color:rgba(138,210,205,.8)}
   }
   function layout(){
     // loose scatter, never a column: five names floating in the same current as the air
-    var spots=(window.innerWidth>=900)?[[0.22,0.26],[0.78,0.23],[0.34,0.52],[0.72,0.56],[0.50,0.81]]:[[0.34,0.20],[0.68,0.31],[0.38,0.46],[0.64,0.62],[0.44,0.78]];
+    var spots=(window.innerWidth>=900)?[[0.19,0.24],[0.50,0.20],[0.81,0.25],[0.26,0.66],[0.57,0.70],[0.85,0.63]]:[[0.34,0.14],[0.66,0.28],[0.36,0.42],[0.64,0.56],[0.40,0.70],[0.60,0.84]];
     NODES.forEach(function(n,i){
       n.ax=W*spots[i][0]; n.ay=H*spots[i][1];
       measure(n,i);
