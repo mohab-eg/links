@@ -156,20 +156,29 @@ header .where{color:rgba(138,210,205,.8)}
       gd.innerHTML=cardHTML(l,i);
       host.appendChild(gd); ghosts.push(gd);
     }
-    NODES.push({l:l,el:d,ghosts:ghosts,hx:[],hy:[],ax:0,ay:0,x:0,y:0,vx:0,vy:0,ph:i*1.9,held:false,open:l.href,hw:90});
+    NODES.push({l:l,el:d,card:d.firstChild,ghosts:ghosts,hx:[],hy:[],ax:0,ay:0,x:0,y:0,vx:0,vy:0,ph:i*1.9,held:false,open:l.href,hw:92,hh:41,ang:0,rot:0,sc:1,ex:92,ey:41,spd:0});
   });
+  function measure(n,i){
+    // the body used for collision is the card as it is drawn, so measure it again
+    // once the webfont has settled the real height
+    n.rot=ROT[i]*Math.PI/180;
+    if(!n.angSet){ n.ang=n.rot; n.angSet=true; }
+    if(n.card&&n.card.offsetWidth){ n.hw=n.card.offsetWidth/2; n.hh=n.card.offsetHeight/2; }
+  }
   function layout(){
     // loose scatter, never a column: five names floating in the same current as the air
     var spots=(window.innerWidth>=900)?[[0.22,0.26],[0.78,0.23],[0.34,0.52],[0.72,0.56],[0.50,0.81]]:[[0.34,0.20],[0.68,0.31],[0.38,0.46],[0.64,0.62],[0.44,0.78]];
     NODES.forEach(function(n,i){
       n.ax=W*spots[i][0]; n.ay=H*spots[i][1];
-      var rw=n.el.getBoundingClientRect().width/2; if(rw>10) n.hw=rw;
+      measure(n,i);
       if(!n.init){ n.x=n.ax; n.y=n.ay; n.init=true; }
       else { n.x+=(n.ax-n.x)*0.4; n.y+=(n.ay-n.y)*0.4; }
       n.el.style.transform='translate('+Math.round(n.x)+'px,'+Math.round(n.y)+'px) translate(-50%,-50%)';
     });
   }
   size(); window.addEventListener('resize',size);
+  if(document.fonts&&document.fonts.ready){ document.fonts.ready.then(function(){ NODES.forEach(measure); }); }
+  setInterval(function(){ NODES.forEach(measure); },2000);
 
   // ---- particles: the real wind made visible ----
   var P=[], wind={deg:null,kt:0,t:0}, gust={x:-9999,y:-9999,age:9};
@@ -276,11 +285,66 @@ header .where{color:rgba(138,210,205,.8)}
       if(d2.x<-46) d2.x=W+46; if(d2.x>W+46) d2.x=-46;
     }
   }
+  // ---- solid bodies: real size, real angle, so cards bump instead of passing behind ----
+  function boxRadius(n,X,Y){
+    var c=Math.cos(n.ang), s=Math.sin(n.ang);
+    return (n.hw*n.sc)*Math.abs(X*c+Y*s)+(n.hh*n.sc)*Math.abs(-X*s+Y*c);
+  }
+  function pairMTV(a,b){
+    var ac=Math.cos(a.ang), as=Math.sin(a.ang), bc=Math.cos(b.ang), bs=Math.sin(b.ang);
+    var ax=[ac,-as,bc,-bs], ay=[as,ac,bs,-bc];
+    var dx=a.x-b.x, dy=a.y-b.y, best=1e9, nx=0, ny=0;
+    for(var i=0;i<4;i++){
+      var X=ax[i], Y=ay[i], d=dx*X+dy*Y;
+      var ov=boxRadius(a,X,Y)+boxRadius(b,X,Y)-Math.abs(d);
+      if(ov<=0) return null;                     // a separating axis: they are clear
+      if(ov<best){ best=ov; if(d>=0){nx=X;ny=Y;} else {nx=-X;ny=-Y;} }
+    }
+    return {ov:best,nx:nx,ny:ny};
+  }
+  function separate(){
+    for(var pass=0;pass<3;pass++){
+      var any=false;
+      for(var i=0;i<NODES.length;i++){
+        for(var j=i+1;j<NODES.length;j++){
+          var a=NODES[i], b=NODES[j];
+          if(a.held&&b.held) continue;
+          var m=pairMTV(a,b);
+          if(!m||m.ov<=0.15) continue;
+          any=true;
+          var push=Math.min(m.ov,24)*0.95;
+          if(a.held){
+            b.x-=m.nx*push; b.y-=m.ny*push;
+            b.vx-=m.nx*Math.min(70,a.spd||0)*0.05; b.vy-=m.ny*Math.min(70,a.spd||0)*0.05;
+          } else if(b.held){
+            a.x+=m.nx*push; a.y+=m.ny*push;
+            a.vx+=m.nx*Math.min(70,b.spd||0)*0.05; a.vy+=m.ny*Math.min(70,b.spd||0)*0.05;
+          } else {
+            a.x+=m.nx*push*0.5; a.y+=m.ny*push*0.5;
+            b.x-=m.nx*push*0.5; b.y-=m.ny*push*0.5;
+          }
+        }
+      }
+      if(!any) break;
+    }
+  }
   function physics(dt){
     var wv=windVec();
     var M=(W>=900)?100:64;  // safe margin so a card never sits under the chrome
-    for(var i=0;i<NODES.length;i++){
-      var n=NODES[i];
+    var padT=M+30, padB=M+30;   // same frame the cards always had, now measured to their edge
+    var i,n,nn;
+    // angle and lift, so the body used for collision is the body on screen
+    for(i=0;i<NODES.length;i++){
+      nn=NODES[i];
+      var ta=nn.held?0:nn.rot, ts=nn.held?1.04:1;
+      nn.ang+=(ta-nn.ang)*Math.min(1,dt*7);
+      nn.sc+=(ts-nn.sc)*Math.min(1,dt*8);
+      var ca=Math.cos(nn.ang), sa=Math.sin(nn.ang);
+      nn.ex=(Math.abs(ca)*nn.hw+Math.abs(sa)*nn.hh)*nn.sc;
+      nn.ey=(Math.abs(sa)*nn.hw+Math.abs(ca)*nn.hh)*nn.sc;
+    }
+    for(i=0;i<NODES.length;i++){
+      n=NODES[i];
       if(!n.held){
         // the same field the air moves in, at a heavier weight
         var fx=n.x*0.0105, fy=n.y*0.0105;
@@ -289,13 +353,7 @@ header .where{color:rgba(138,210,205,.8)}
         var flow=0.9+Math.min(2.2,wv.mag)*0.7;
         n.vx+=(cx*flow+wv.x*wv.mag*2.4)*dt*7;
         n.vy+=(cy*flow+wv.y*wv.mag*2.4)*dt*7;
-        // soft walls
-        var lo=n.hw+20, hi=W-n.hw-20;
-        if(n.x<lo) n.vx+=(lo-n.x)*1.2*dt*10;
-        if(n.x>hi) n.vx-=(n.x-hi)*1.2*dt*10;
-        if(n.y<M+30) n.vy+=(M+30-n.y)*0.9*dt*10;
-        if(n.y>H-M-30) n.vy-=(n.y-(H-M-30))*0.9*dt*10;
-        // keep the five apart
+        // personal space: the old soft spacing field keeps the five airy
         for(var j=0;j<NODES.length;j++){
           if(j===i) continue;
           var o=NODES[j], dx=n.x-o.x, dy=n.y-o.y, d2=dx*dx+dy*dy, R=(W>=900?286:172);
@@ -305,12 +363,24 @@ header .where{color:rgba(138,210,205,.8)}
           var gx=n.x-gust.x, gy=n.y-gust.y, gd2=gx*gx+gy*gy;
           if(gd2<42000&&gd2>1){ var gd=Math.sqrt(gd2), f=(1-gust.age/0.8)*(1-gd/205)*150; n.vx+=gx/gd*f*dt*6; n.vy+=gy/gd*f*dt*6; }
         }
+        // soft walls, with the card's real reach so it can turn without clipping the frame
+        var lo=n.ex+20, hi=W-n.ex-20;
+        if(n.x<lo) n.vx+=(lo-n.x)*1.2*dt*10;
+        if(n.x>hi) n.vx-=(n.x-hi)*1.2*dt*10;
+        var topY=padT+n.ey, botY=H-padB-n.ey;
+        if(n.y<topY) n.vy+=(topY-n.y)*0.9*dt*10;
+        if(n.y>botY) n.vy-=(n.y-botY)*0.9*dt*10;
         var damp=Math.pow(0.14,dt);
         n.vx*=damp; n.vy*=damp;
         var sp=Math.hypot(n.vx,n.vy), cap=52;
         if(sp>cap){ n.vx*=cap/sp; n.vy*=cap/sp; }
         n.x+=n.vx*dt; n.y+=n.vy*dt;
       }
+    }
+    // cards push off each other; the soft walls above keep them in the frame
+    separate();
+    for(i=0;i<NODES.length;i++){
+      n=NODES[i];
       n.hx.unshift(n.x); n.hy.unshift(n.y);
       if(n.hx.length>14){ n.hx.pop(); n.hy.pop(); }
       for(var g2=0;g2<n.ghosts.length;g2++){
@@ -358,6 +428,7 @@ header .where{color:rgba(138,210,205,.8)}
     if(Math.abs(p.x-sx)+Math.abs(p.y-sy)>7) moved=true;
     if(held){
       held.vx=(p.x-lx)*2.6; held.vy=(p.y-ly)*2.6;
+      held.spd=Math.hypot(held.vx,held.vy);
       held.x=p.x; held.y=p.y;
       held.el.style.transform='translate('+Math.round(held.x)+'px,'+Math.round(held.y)+'px) translate(-50%,-50%)';
     }
