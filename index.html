@@ -118,7 +118,7 @@ header .where{color:rgba(255,164,104,.82)}
   var params=new URLSearchParams(location.search);
   var SHOT=params.has('shot');
   var FORCE=params.get('gpu');
-  var WARM=params.has('t')?parseInt(params.get('t'),10):70;
+  var WARM=params.has('t')?parseInt(params.get('t'),10):40;
   var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var logEl=document.getElementById('log');
   function log(m){ logEl.textContent+=m+'\n'; if(SHOT) logEl.style.display='block'; }
@@ -148,6 +148,8 @@ header .where{color:rgba(255,164,104,.82)}
     if(revealed) return; revealed=true;
     timers.forEach(clearTimeout); timers=[];
     curtain.classList.add('open');
+    curtain.style.pointerEvents='none';
+    setTimeout(function(){ curtain.style.display='none'; }, 1000);
     cards.forEach(function(c,i){ setTimeout(function(){ c.classList.add('in'); },120+i*95); });
     setTimeout(function(){ document.getElementById('hint').style.opacity='0'; },9000);
   }
