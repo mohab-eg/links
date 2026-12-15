@@ -165,6 +165,22 @@ header .where{color:rgba(138,210,205,.8)}
     n.rot=ROT[i]*Math.PI/180;
     if(!n.angSet){ n.ang=n.rot; n.angSet=true; }
     if(n.card&&n.card.offsetWidth){ n.hw=n.card.offsetWidth/2; n.hh=n.card.offsetHeight/2; }
+    var ca=Math.cos(n.ang), sa=Math.sin(n.ang);
+    n.ex=(Math.abs(ca)*n.hw+Math.abs(sa)*n.hh)*n.sc;
+    n.ey=(Math.abs(sa)*n.hw+Math.abs(ca)*n.hh)*n.sc;
+  }
+  function edgeBox(n){
+    var E=6, l=E+n.ex, r=W-E-n.ex, tp=E+n.ey, b=H-E-n.ey;
+    if(r<l){ l=r=W/2; }
+    if(b<tp){ tp=b=H/2; }
+    return {l:l,r:r,t:tp,b:b};
+  }
+  function confine(n,bounce){
+    var e=edgeBox(n);
+    if(n.x<e.l){ n.x=e.l; if(bounce&&n.vx<0) n.vx=-n.vx*0.42; }
+    else if(n.x>e.r){ n.x=e.r; if(bounce&&n.vx>0) n.vx=-n.vx*0.42; }
+    if(n.y<e.t){ n.y=e.t; if(bounce&&n.vy<0) n.vy=-n.vy*0.42; }
+    else if(n.y>e.b){ n.y=e.b; if(bounce&&n.vy>0) n.vy=-n.vy*0.42; }
   }
   function layout(){
     // loose scatter, never a column: five names floating in the same current as the air
@@ -172,8 +188,11 @@ header .where{color:rgba(138,210,205,.8)}
     NODES.forEach(function(n,i){
       n.ax=W*spots[i][0]; n.ay=H*spots[i][1];
       measure(n,i);
+      var eb=edgeBox(n);
+      n.ax=Math.min(Math.max(n.ax,eb.l),eb.r); n.ay=Math.min(Math.max(n.ay,eb.t),eb.b);
       if(!n.init){ n.x=n.ax; n.y=n.ay; n.init=true; }
-      else { n.x+=(n.ax-n.x)*0.4; n.y+=(n.ay-n.y)*0.4; }
+      else { n.x+=(n.ax-n.x)*0.4; n.y+=(n.ay-n.y)*0.4;
+      confine(n,false); }
       n.el.style.transform='translate('+Math.round(n.x)+'px,'+Math.round(n.y)+'px) translate(-50%,-50%)';
     });
   }
@@ -366,9 +385,11 @@ header .where{color:rgba(138,210,205,.8)}
         }
         // soft walls, with the card's real reach so it can turn without clipping the frame
         var lo=n.ex+20, hi=W-n.ex-20;
+        if(hi<lo){ lo=hi=W/2; }
         if(n.x<lo) n.vx+=(lo-n.x)*1.2*dt*10;
         if(n.x>hi) n.vx-=(n.x-hi)*1.2*dt*10;
         var topY=padT+n.ey, botY=H-padB-n.ey;
+        if(botY<topY){ topY=botY=H/2; }
         if(n.y<topY) n.vy+=(topY-n.y)*0.9*dt*10;
         if(n.y>botY) n.vy-=(n.y-botY)*0.9*dt*10;
         var damp=Math.pow(0.14,dt);
@@ -376,10 +397,12 @@ header .where{color:rgba(138,210,205,.8)}
         var sp=Math.hypot(n.vx,n.vy), cap=52;
         if(sp>cap){ n.vx*=cap/sp; n.vy*=cap/sp; }
         n.x+=n.vx*dt; n.y+=n.vy*dt;
+      confine(n,true);
       }
     }
     // cards push off each other; the soft walls above keep them in the frame
     separate();
+    for(i=0;i<NODES.length;i++) confine(NODES[i],false);
     for(i=0;i<NODES.length;i++){
       n=NODES[i];
       n.hx.unshift(n.x); n.hy.unshift(n.y);
@@ -431,6 +454,7 @@ header .where{color:rgba(138,210,205,.8)}
       held.vx=(p.x-lx)*2.6; held.vy=(p.y-ly)*2.6;
       held.spd=Math.hypot(held.vx,held.vy);
       held.x=p.x; held.y=p.y;
+      confine(held,false);
       held.el.style.transform='translate('+Math.round(held.x)+'px,'+Math.round(held.y)+'px) translate(-50%,-50%)';
     }
     lx=p.x; ly=p.y;
