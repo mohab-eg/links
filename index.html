@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#0a0605">
+<meta name="theme-color" content="#06090a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MOHAB">
@@ -17,49 +17,49 @@
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:#0a0605;overflow:hidden;position:fixed;inset:0;touch-action:none;
+html,body{height:100%;background:#06090a;overflow:hidden;position:fixed;inset:0;touch-action:none;
   -webkit-user-select:none;user-select:none;font-family:'JetBrains Mono',monospace}
 #field{position:fixed;inset:0;width:100%;height:100%;display:block}
 .vig{position:fixed;inset:0;pointer-events:none;
-  background:radial-gradient(ellipse at 50% 45%,transparent 34%,rgba(3,2,2,.55) 80%,rgba(3,2,2,.9) 100%)}
+  background:radial-gradient(ellipse at 50% 45%,transparent 34%,rgba(2,4,5,.55) 80%,rgba(2,4,5,.88) 100%)}
 header{position:fixed;top:calc(16px + env(safe-area-inset-top));left:22px;right:22px;display:flex;justify-content:space-between;
   font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;pointer-events:none;z-index:6}
-header .who{color:rgba(244,236,230,.62);font-size:13px;letter-spacing:.18em}
-header .where{color:rgba(255,164,104,.82)}
+header .who{color:rgba(238,243,241,.62);font-size:13px;letter-spacing:.18em}
+header .where{color:rgba(158,196,190,.82)}
 .hud{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:22px;right:22px;display:flex;justify-content:space-between;
-  font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(244,236,230,.38);pointer-events:none;z-index:6}
-.hud b{font-weight:400;color:rgba(255,164,104,.85)}
+  font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(238,243,241,.38);pointer-events:none;z-index:6}
+.hud b{font-weight:400;color:rgba(158,196,190,.85)}
 .hud span{white-space:nowrap}
 .hint{position:fixed;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom));text-align:center;font-size:10px;
-  letter-spacing:.2em;text-transform:uppercase;color:rgba(244,236,230,.30);pointer-events:none;z-index:6;
+  letter-spacing:.2em;text-transform:uppercase;color:rgba(238,243,241,.30);pointer-events:none;z-index:6;
   transition:opacity 1.2s ease}
 
 #curtain{position:fixed;inset:0;z-index:40;pointer-events:auto}
-#curtain .ct{position:absolute;left:0;right:0;height:50.2%;background:#0a0605;
+#curtain .ct{position:absolute;left:0;right:0;height:50.2%;background:#06090a;
   transition:transform .82s cubic-bezier(.76,0,.24,1)}
 #curtain .ct.top{top:0}
 #curtain .ct.bot{bottom:0}
 #curtain.open .ct.top{transform:translateY(-100%)}
 #curtain.open .ct.bot{transform:translateY(100%)}
 #curtain .ctline{position:absolute;left:50%;top:50%;height:1px;width:0;transform:translate(-50%,-50%);
-  background:linear-gradient(90deg,rgba(255,164,104,0),rgba(255,164,104,.9),rgba(255,164,104,0));
+  background:linear-gradient(90deg,rgba(158,196,190,0),rgba(158,196,190,.9),rgba(158,196,190,0));
   transition:width .46s cubic-bezier(.3,.7,.2,1),opacity .5s ease}
 #curtain.line .ctline{width:86%}
 #curtain.open .ctline{opacity:0}
 #curtain .ctword{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;
-  font-size:13px;letter-spacing:.3em;text-transform:uppercase;color:rgba(244,236,230,.72);
+  font-size:13px;letter-spacing:.3em;text-transform:uppercase;color:rgba(238,243,241,.72);
   opacity:0;transition:opacity .34s ease,transform .5s cubic-bezier(.3,.7,.2,1)}
 #curtain .ctword span{display:block}
-#curtain .ctword i{display:block;width:3px;height:3px;border-radius:50%;background:#ffa468;margin:11px auto 0;
-  box-shadow:0 0 8px rgba(255,164,104,.9)}
+#curtain .ctword i{display:block;width:3px;height:3px;border-radius:50%;background:#9ec4be;margin:11px auto 0;
+  box-shadow:0 0 8px rgba(158,196,190,.9)}
 #curtain.word .ctword{opacity:1}
 #curtain.open .ctword{opacity:0;transform:translateY(-62%)}
 
 .deck{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);
   display:flex;flex-direction:column;align-items:center;gap:9px;z-index:3;padding:0 22px}
 .card{width:min(330px,100%);padding:13px 16px 14px;border-radius:12px;text-decoration:none;
-  background:linear-gradient(160deg,rgba(20,13,10,.55),rgba(12,8,6,.38));
-  border:1px solid rgba(255,196,158,.14);
+  background:linear-gradient(160deg,rgba(17,24,26,.52),rgba(8,12,13,.34));
+  border:1px solid rgba(186,216,210,.12);
   -webkit-backdrop-filter:blur(7px) saturate(1.2) brightness(1.05);
   backdrop-filter:blur(7px) saturate(1.2) brightness(1.05);
   box-shadow:0 18px 40px -22px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.05);
@@ -68,14 +68,14 @@ header .where{color:rgba(255,164,104,.82)}
 .card.in{opacity:1}
 .card:active{transform:scale(.985)}
 .card::after{content:"";position:absolute;left:0;top:14px;bottom:14px;width:1px;
-  background:linear-gradient(180deg,rgba(255,164,104,0),rgba(255,164,104,.55),rgba(255,164,104,0))}
-.card .n{font-size:9.5px;letter-spacing:.16em;color:rgba(255,164,104,.75);width:18px;flex:none}
+  background:linear-gradient(180deg,rgba(158,196,190,0),rgba(158,196,190,.55),rgba(158,196,190,0))}
+.card .n{font-size:9.5px;letter-spacing:.16em;color:rgba(158,196,190,.75);width:18px;flex:none}
 .card .txt{flex:1;min-width:0}
 .card .nm{font-family:'Quicksand',sans-serif;font-weight:600;font-size:17px;letter-spacing:.13em;
-  color:#f6eeea;text-transform:uppercase;line-height:1.1}
-.card .hd{font-size:9.5px;letter-spacing:.06em;color:rgba(244,236,230,.40);margin-top:4px;
+  color:#eef3f1;text-transform:uppercase;line-height:1.1}
+.card .hd{font-size:9.5px;letter-spacing:.06em;color:rgba(238,243,241,.40);margin-top:4px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card .ar{font-size:12px;color:rgba(255,164,104,.55);flex:none}
+.card .ar{font-size:12px;color:rgba(158,196,190,.55);flex:none}
 
 @media (min-width:900px){
   header{top:34px;left:40px;right:40px;font-size:12px;letter-spacing:.22em}
@@ -307,18 +307,18 @@ fn hash21(p: vec2<f32>) -> f32 {
   let nrm = normalize(vec3<f32>(-dx*26.0, -dy*26.0, 1.0));
   let lambert = clamp(dot(nrm, normalize(vec3<f32>(-0.4,0.75,0.5))), 0.0, 1.0);
   let dens = clamp(d, 0.0, 1.6);
-  var col = vec3<f32>(0.070,0.062,0.058) * (0.4 + lambert);
+  var col = vec3<f32>(0.062,0.072,0.078) * (0.4 + lambert);
   col = col + vec3<f32>(0.36,0.44,0.48) * pow(lambert, 2.0) * smoothstep(0.05,0.55,dens) * 0.30;
   let ember = pow(smoothstep(0.30, 1.20, dens), 2.0);
-  col = mix(col, vec3<f32>(1.0,0.44,0.16), ember * 0.62);
+  col = mix(col, vec3<f32>(0.34,0.55,0.58), ember * 0.55);
   let hot = pow(smoothstep(0.75, 1.40, dens), 3.0);
-  col = col + vec3<f32>(1.0,0.72,0.35) * hot * 0.85;
+  col = col + vec3<f32>(0.74,0.90,0.90) * hot * 0.58;
   let cell = floor(uv * vec2<f32>(220.0, 380.0));
   let sp = hash21(cell + floor(u.time * 6.0));
   let spark = step(0.9975, sp) * smoothstep(0.06, 0.45, dens);
-  col = col + vec3<f32>(1.0,0.66,0.30) * spark * 1.8;
+  col = col + vec3<f32>(0.72,0.86,0.86) * spark * 1.2;
   let mask = smoothstep(0.004, 0.10, d);
-  let bg = vec3<f32>(0.014,0.012,0.011);
+  let bg = vec3<f32>(0.010,0.013,0.014);
   return vec4<f32>(mix(bg, col, mask) + bg * 0.4, 1.0);
 }`;
 
@@ -471,12 +471,12 @@ fn hash21(p: vec2<f32>) -> f32 {
     '  float f=fbm(p*2.3+3.5*r+pd*0.6);',
     '  float d=smoothstep(0.22,0.95,f+0.35*r.x);',
     '  d*=0.45+0.55*smoothstep(0.0,0.55,uv.y);',
-    '  vec3 col=vec3(0.07,0.062,0.058)*(0.4+0.8*r.y);',
-    '  col=mix(col,vec3(1.0,0.44,0.16),pow(d,2.2)*0.62);',
-    '  col+=vec3(1.0,0.72,0.35)*pow(d,6.0)*0.85;',
+    '  vec3 col=vec3(0.062,0.072,0.078)*(0.4+0.8*r.y);',
+    '  col=mix(col,vec3(0.50,0.64,0.66),pow(d,2.4)*0.38);',
+    '  col+=vec3(0.74,0.86,0.86)*pow(d,6.0)*0.22;',
     '  float spark=step(0.9985,hash(floor(uv*vec2(220.0,380.0))+floor(u_time*6.0)));',
-    '  col+=vec3(1.0,0.66,0.30)*spark*d*1.8;',
-    '  vec3 bg=vec3(0.014,0.012,0.011);',
+    '  col+=vec3(0.70,0.84,0.84)*spark*d*0.6;',
+    '  vec3 bg=vec3(0.010,0.013,0.014);',
     '  gl_FragColor=vec4(mix(bg,col,d*0.95)+bg*0.4,1.0);',
     '}'
   ].join('\n');
