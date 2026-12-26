@@ -98,10 +98,10 @@ header .where{color:rgba(158,196,190,.82)}
   <div class="ctline"></div>
   <div class="ctword"><span>Mohab Essam</span><i></i></div>
 </div>
-<header><span class="who">Mohab Essam</span><span class="where">Cairo &middot; ember</span></header>
+<header><span class="who">Mohab Essam</span><span class="where">Cairo &middot; mist</span></header>
 <div class="deck" id="deck"></div>
 <div class="hint" id="hint">stir the smoke &middot; tap to open</div>
-<div class="hud"><span id="mode">ember <b>&middot;</b> gpu</span><span id="clock">&mdash;</span></div>
+<div class="hud"><span id="mode">mist <b>&middot;</b> gpu</span><span id="clock">&mdash;</span></div>
 <pre id="log" style="position:fixed;left:8px;bottom:8px;color:#f88;font:11px monospace;white-space:pre-wrap;z-index:99;display:none"></pre>
 
 <script>
@@ -446,7 +446,7 @@ fn hash21(p: vec2<f32>) -> f32 {
       });
     }).then(function(r){
       gpu=makeGPU(r.adapter,r.device);
-      document.getElementById('mode').innerHTML='ember <b>&middot;</b> webgpu';
+      document.getElementById('mode').innerHTML='mist <b>&middot;</b> webgpu';
       return gpu;
     });
   }
@@ -501,7 +501,7 @@ fn hash21(p: vec2<f32>) -> f32 {
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
     var uRes=gl.getUniformLocation(prog,'u_res'), uTime=gl.getUniformLocation(prog,'u_time'),
         uPtr=gl.getUniformLocation(prog,'u_ptr'), uStr=gl.getUniformLocation(prog,'u_ptrStr');
-    document.getElementById('mode').innerHTML='ember <b>&middot;</b> webgl';
+    document.getElementById('mode').innerHTML='mist <b>&middot;</b> webgl';
     return {
       W:cv.width,H:cv.height,SW:0,SH:0,
       step:function(){}, // no simulation in the fallback
