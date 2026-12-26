@@ -45,6 +45,7 @@ header .where{color:rgba(158,196,190,.82)}
   transition:opacity 1.2s ease}
 
 #curtain{position:fixed;inset:0;z-index:40;pointer-events:auto}
+#curtain.open{pointer-events:none}
 #curtain .ct{position:absolute;left:0;right:0;height:50.2%;background:#06090a;
   transition:transform .82s cubic-bezier(.76,0,.24,1)}
 #curtain .ct.top{top:0}
@@ -170,25 +171,32 @@ header .where{color:rgba(158,196,190,.82)}
   tick(); setInterval(tick,20000);
 
   // ---------- intro ----------
-  var curtain=document.getElementById('curtain'), timers=[], revealed=false;
+  var curtain=document.getElementById('curtain'), hintEl=document.getElementById('hint'),
+      timers=[], revealed=false, hideTimer=null;
+  // The curtain only eats clicks while it is actually covering the page.
+  // Once it slides open it must stop intercepting, or the first click on a card is lost.
+  function hideCurtain(){
+    curtain.classList.add('open');
+    curtain.style.pointerEvents='none';
+    clearTimeout(hideTimer);
+    hideTimer=setTimeout(function(){ curtain.style.display='none'; },1000);
+  }
   function reveal(){
     if(revealed) return; revealed=true;
     timers.forEach(clearTimeout); timers=[];
-    curtain.classList.add('open');
-    curtain.style.pointerEvents='none';
-    setTimeout(function(){ curtain.style.display='none'; }, 1000);
+    hideCurtain();
     bringIn();
-    setTimeout(function(){ document.getElementById('hint').style.opacity='0'; },9000);
+    setTimeout(function(){ hintEl.style.opacity='0'; },9000);
   }
   function intro(){
     if(reduced){ curtain.style.display='none'; wordmark.classList.add('in'); cards.forEach(function(c){c.classList.add('in');}); return; }
     requestAnimationFrame(function(){ curtain.classList.add('word'); });
     timers.push(setTimeout(function(){ curtain.classList.add('line'); },560));
-    timers.push(setTimeout(function(){ curtain.classList.add('open'); },1020));
-    timers.push(setTimeout(bringIn,1060));
+    timers.push(setTimeout(function(){ hideCurtain(); bringIn(); },1020));
+    timers.push(setTimeout(function(){ hintEl.style.opacity='0'; },10200));
   }
   curtain.addEventListener('pointerdown',reveal);
-  setTimeout(reveal, 4200);
+  setTimeout(function(){ if(!revealed) reveal(); }, 4200);
 
   // Slow contour drift, independent of pointer position.
   function startChart(){
