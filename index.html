@@ -17,20 +17,25 @@
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:#06090a;overflow:hidden;position:fixed;inset:0;touch-action:none;
+html{background:#06090a;overscroll-behavior-y:none;
   -webkit-user-select:none;user-select:none;font-family:'JetBrains Mono',monospace}
-#field{position:fixed;inset:0;width:100%;height:100%;display:block}
-.vig{position:fixed;inset:0;pointer-events:none;
+body{position:relative;min-height:100vh;min-height:100dvh}
+#field,.vig{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;
+  min-height:var(--chart-height,0px);pointer-events:none}
+#field{display:block}
+.vig{
   background:radial-gradient(ellipse at 50% 45%,transparent 34%,rgba(2,4,5,.55) 80%,rgba(2,4,5,.88) 100%)}
-header{position:fixed;top:calc(16px + env(safe-area-inset-top));left:22px;right:22px;display:flex;justify-content:space-between;
+header{position:absolute;top:calc(16px + env(safe-area-inset-top));
+  left:max(22px,calc(env(safe-area-inset-left) + 12px));right:max(22px,calc(env(safe-area-inset-right) + 12px));display:flex;justify-content:space-between;
   font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;pointer-events:none;z-index:6}
 header .who{color:rgba(238,243,241,.62);font-size:13px;letter-spacing:.18em}
 header .where{color:rgba(158,196,190,.82)}
-.hud{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:22px;right:22px;display:flex;justify-content:space-between;
+.hud{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));
+  left:max(22px,calc(env(safe-area-inset-left) + 12px));right:max(22px,calc(env(safe-area-inset-right) + 12px));display:flex;justify-content:space-between;
   font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(238,243,241,.38);pointer-events:none;z-index:6}
 .hud b{font-weight:400;color:rgba(158,196,190,.85)}
 .hud span{white-space:nowrap}
-.hint{position:fixed;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom));text-align:center;font-size:10px;
+.hint{position:absolute;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom));text-align:center;font-size:10px;
   letter-spacing:.2em;text-transform:uppercase;color:rgba(238,243,241,.30);pointer-events:none;z-index:6;
   transition:opacity 1.2s ease}
 
@@ -55,8 +60,10 @@ header .where{color:rgba(158,196,190,.82)}
 #curtain.word .ctword{opacity:1}
 #curtain.open .ctword{opacity:0;transform:translateY(-62%)}
 
-.deck{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);
-  display:flex;flex-direction:column;align-items:center;gap:9px;z-index:3;padding:0 22px}
+.stage{display:grid;place-items:center;min-height:100vh;min-height:100dvh;
+  padding-block:max(92px,calc(max(env(safe-area-inset-top),env(safe-area-inset-bottom)) + 56px));
+  padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+.deck{width:100%;display:flex;flex-direction:column;align-items:center;gap:9px;z-index:3;padding:0 22px}
 .card{width:min(330px,100%);padding:13px 16px 14px;border-radius:12px;text-decoration:none;
   background:linear-gradient(160deg,rgba(17,24,26,.52),rgba(8,12,13,.34));
   border:1px solid rgba(186,216,210,.12);
@@ -88,8 +95,8 @@ header .where{color:rgba(158,196,190,.82)}
 }
 .wordmark{display:none}
 @media (min-width:900px) and (pointer:fine), (min-width:900px) and (pointer:none){
-  .deck{left:50%;right:auto;width:min(926px,calc(100% - 80px));padding:0;
-    transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  .deck{width:min(926px,calc(100% - 80px));padding:0;
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
     gap:13px;align-items:stretch}
   .wordmark{grid-column:1 / -1;display:block;text-align:center;margin:0 0 13px;
     padding-left:.40em;color:#eef3f1;font-family:'Quicksand',sans-serif;font-weight:600;
@@ -114,7 +121,7 @@ header .where{color:rgba(158,196,190,.82)}
   <div class="ctword"><span>Mohab Essam</span><i></i></div>
 </div>
 <header><span class="who">Mohab Essam</span><span class="where">Cairo</span></header>
-<div class="deck" id="deck"><h1 class="wordmark" id="wordmark">MOHAB</h1></div>
+<main class="stage"><div class="deck" id="deck"><h1 class="wordmark" id="wordmark">MOHAB</h1></div></main>
 <div class="hint" id="hint">tap to open</div>
 <div class="hud"><span id="mode">chart</span><span id="clock">&mdash;</span></div>
 
@@ -244,16 +251,46 @@ header .where{color:rgba(158,196,190,.82)}
       gl.uniform1f(phase,0.8+elapsed*0.125);
       gl.drawArrays(gl.TRIANGLES,0,3);
     }
+    var viewport=window.visualViewport;
+    var root=document.documentElement;
+    var lastHeight=0;
     function resize(){
+      var visible=Math.max(window.innerHeight,root.clientHeight,
+        viewport?viewport.height+Math.max(0,viewport.offsetTop):0);
+      // On an iOS Home Screen app the fixed viewport can omit the bottom strip.
+      // Use the screen height only for full-width standalone windows close to it.
+      if(navigator.standalone===true && Math.abs(screen.width-root.clientWidth)<3 &&
+          screen.height>visible && screen.height-visible<=110){
+        visible=screen.height;
+      }
+      var height=Math.ceil(visible);
+      if(height!==lastHeight){
+        root.style.setProperty('--chart-height',height+'px');
+        lastHeight=height;
+      }
       var w=Math.max(1,canvas.clientWidth), h=Math.max(1,canvas.clientHeight);
       var scale=Math.min(window.devicePixelRatio||1,2,Math.sqrt(2200000/(w*h)));
-      canvas.width=Math.round(w*scale); canvas.height=Math.round(h*scale);
-      gl.viewport(0,0,canvas.width,canvas.height);
-      gl.uniform2f(res,canvas.width,canvas.height);
+      var widthPx=Math.max(1,Math.round(w*scale)), heightPx=Math.max(1,Math.round(h*scale));
+      if(canvas.width!==widthPx) canvas.width=widthPx;
+      if(canvas.height!==heightPx) canvas.height=heightPx;
+      gl.viewport(0,0,widthPx,heightPx);
+      gl.uniform2f(res,widthPx,heightPx);
       draw();
     }
+    var queued=false;
+    function queueResize(){
+      if(queued) return;
+      queued=true;
+      requestAnimationFrame(function(){ queued=false; resize(); });
+    }
     resize();
-    window.addEventListener('resize',resize,{passive:true});
+    window.addEventListener('resize',queueResize,{passive:true});
+    window.addEventListener('pageshow',queueResize);
+    if(viewport){
+      viewport.addEventListener('resize',queueResize,{passive:true});
+      viewport.addEventListener('scroll',queueResize,{passive:true});
+    }
+    if(window.ResizeObserver) new ResizeObserver(queueResize).observe(canvas);
     var motion=matchMedia('(prefers-reduced-motion: reduce)');
     var handle;
     function syncMotion(){
