@@ -239,9 +239,9 @@ header .where{color:rgba(158,196,190,.82)}
     if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     var res=gl.getUniformLocation(program,'resolution'), phase=gl.getUniformLocation(program,'phase');
-    var elapsed=16, last=null;
+    var elapsed=0, last=null;
     function draw(){
-      gl.uniform1f(phase,elapsed*0.05);
+      gl.uniform1f(phase,0.8+elapsed*0.125);
       gl.drawArrays(gl.TRIANGLES,0,3);
     }
     function resize(){
