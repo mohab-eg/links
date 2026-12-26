@@ -86,6 +86,21 @@ header .where{color:rgba(158,196,190,.82)}
   .card .nm{font-size:19px}
   .deck{gap:11px}
 }
+.wordmark{display:none}
+@media (min-width:900px) and (pointer:fine), (min-width:900px) and (pointer:none){
+  .deck{left:50%;right:auto;width:min(926px,calc(100% - 80px));padding:0;
+    transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:13px;align-items:stretch}
+  .wordmark{grid-column:1 / -1;display:block;text-align:center;margin:0 0 13px;
+    padding-left:.40em;color:#eef3f1;font-family:'Quicksand',sans-serif;font-weight:600;
+    font-size:52px;line-height:1.08;letter-spacing:.40em;opacity:0;transition:opacity .7s ease}
+  .wordmark.in{opacity:1}
+  .wordmark::after{content:"";display:block;width:44px;height:1px;margin:20px auto 0;
+    position:relative;left:-.20em;background:rgba(158,196,190,.52)}
+  .card{width:100%;min-width:0;min-height:68px;padding:14px 18px;border-radius:13px}
+  .card .nm{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){.wordmark{transition:none}}
 @media (prefers-reduced-motion: reduce){ .hint{transition:none} .card{transition:opacity .3s ease} }
 </style>
 </head>
@@ -98,11 +113,10 @@ header .where{color:rgba(158,196,190,.82)}
   <div class="ctline"></div>
   <div class="ctword"><span>Mohab Essam</span><i></i></div>
 </div>
-<header><span class="who">Mohab Essam</span><span class="where">Cairo &middot; mist</span></header>
-<div class="deck" id="deck"></div>
-<div class="hint" id="hint">stir the smoke &middot; tap to open</div>
-<div class="hud"><span id="mode">mist <b>&middot;</b> gpu</span><span id="clock">&mdash;</span></div>
-<pre id="log" style="position:fixed;left:8px;bottom:8px;color:#f88;font:11px monospace;white-space:pre-wrap;z-index:99;display:none"></pre>
+<header><span class="who">Mohab Essam</span><span class="where">Cairo</span></header>
+<div class="deck" id="deck"><h1 class="wordmark" id="wordmark">MOHAB</h1></div>
+<div class="hint" id="hint">tap to open</div>
+<div class="hud"><span id="mode">chart</span><span id="clock">&mdash;</span></div>
 
 <script>
 (function(){
@@ -115,16 +129,10 @@ header .where{color:rgba(158,196,190,.82)}
     {name:'LinkedIn', tag:'linkedin.com/in/imohabessam',href:'https://www.linkedin.com/in/imohabessam'},
     {name:'Twitch',   tag:'twitch.tv/prince_hover',    href:'https://www.twitch.tv/prince_hover'}
   ];
-  var params=new URLSearchParams(location.search);
-  var SHOT=params.has('shot');
-  var FORCE=params.get('gpu');
-  var WARM=params.has('t')?parseInt(params.get('t'),10):40;
   var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var logEl=document.getElementById('log');
-  function log(m){ logEl.textContent+=m+'\n'; if(SHOT) logEl.style.display='block'; }
 
   // ---------- cards ----------
-  var deck=document.getElementById('deck');
+  var deck=document.getElementById('deck'), wordmark=document.getElementById('wordmark');
   LINKS.forEach(function(l,i){
     var a=document.createElement('a');
     a.className='card'; a.href=l.href; a.target='_blank'; a.rel='noopener';
@@ -133,6 +141,10 @@ header .where{color:rgba(158,196,190,.82)}
     deck.appendChild(a);
   });
   var cards=[].slice.call(deck.querySelectorAll('.card'));
+  function bringIn(){
+    wordmark.classList.add('in');
+    cards.forEach(function(c,i){ setTimeout(function(){ c.classList.add('in'); },120+i*95); });
+  }
 
   // ---------- clock ----------
   function tick(){
@@ -150,453 +162,117 @@ header .where{color:rgba(158,196,190,.82)}
     curtain.classList.add('open');
     curtain.style.pointerEvents='none';
     setTimeout(function(){ curtain.style.display='none'; }, 1000);
-    cards.forEach(function(c,i){ setTimeout(function(){ c.classList.add('in'); },120+i*95); });
+    bringIn();
     setTimeout(function(){ document.getElementById('hint').style.opacity='0'; },9000);
   }
   function intro(){
-    if(reduced){ curtain.style.display='none'; cards.forEach(function(c){c.classList.add('in');}); return; }
+    if(reduced){ curtain.style.display='none'; wordmark.classList.add('in'); cards.forEach(function(c){c.classList.add('in');}); return; }
     requestAnimationFrame(function(){ curtain.classList.add('word'); });
     timers.push(setTimeout(function(){ curtain.classList.add('line'); },560));
     timers.push(setTimeout(function(){ curtain.classList.add('open'); },1020));
-    timers.push(setTimeout(function(){ cards.forEach(function(c,i){ setTimeout(function(){ c.classList.add('in'); },120+i*95); }); },1060));
+    timers.push(setTimeout(bringIn,1060));
   }
   curtain.addEventListener('pointerdown',reveal);
   setTimeout(reveal, 4200);
 
-  // ---------- pointer state (shared by both engines) ----------
-  var ptr={x:.5,y:.5,px:.5,py:.5,down:false,strength:0,moved:0};
-  function pos(e){
-    return {x:e.clientX/window.innerWidth, y:e.clientY/window.innerHeight};
-  }
-  window.addEventListener('pointermove',function(e){
-    var p=pos(e); ptr.x=p.x; ptr.y=p.y; ptr.strength=Math.min(1,ptr.strength+0.35); ptr.moved=performance.now();
-  },{passive:true});
-  window.addEventListener('pointerdown',function(e){
-    var p=pos(e); ptr.x=p.x; ptr.y=p.y; ptr.down=true; ptr.strength=1; ptr.moved=performance.now();
-  },{passive:true});
-  window.addEventListener('pointerup',function(){ ptr.down=false; },{passive:true});
-
-  // ================= WebGPU engine =================
-  var WGSL_UNI = `
-struct Uni {
-  dt: f32, time: f32,
-  res: vec2<f32>,
-  splatPos: vec2<f32>,
-  radius: f32, pad: f32,
-  splatVel: vec2<f32>,
-  dye: f32, pad2: f32,
-  color: vec4<f32>,
-};
-@group(0) @binding(0) var<uniform> u: Uni;
-`;
-  var SH_SPLAT = WGSL_UNI + `
-@group(0) @binding(1) var velIn: texture_2d<f32>;
-@group(0) @binding(2) var dyeIn: texture_2d<f32>;
-@group(0) @binding(3) var velOut: texture_storage_2d<rgba16float, write>;
-@group(0) @binding(4) var dyeOut: texture_storage_2d<rgba16float, write>;
-@compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id: vec3<u32>) {
-  let p = vec2<i32>(id.xy);
-  let size = vec2<i32>(textureDimensions(velOut));
-  if (p.x >= size.x || p.y >= size.y) { return; }
-  var v = textureLoad(velIn, p, 0).xy;
-  var d = textureLoad(dyeIn, p, 0).r;
-  let dp = vec2<f32>(p) - u.splatPos;
-  let fall = exp(-dot(dp, dp) / (u.radius * u.radius));
-  v = v + u.splatVel * fall;
-  d = d + u.dye * fall;
-  textureStore(velOut, p, vec4<f32>(v, 0.0, 0.0));
-  textureStore(dyeOut, p, vec4<f32>(d, 0.0, 0.0, 0.0));
-}`;
-  var SH_ADVECT = WGSL_UNI + `
-@group(0) @binding(1) var src: texture_2d<f32>;
-@group(0) @binding(2) var samp: sampler;
-@group(0) @binding(3) var dst: texture_storage_2d<rgba16float, write>;
-@compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id: vec3<u32>) {
-  let p = vec2<i32>(id.xy);
-  let size = vec2<i32>(textureDimensions(dst));
-  if (p.x >= size.x || p.y >= size.y) { return; }
-  let uv = (vec2<f32>(p) + 0.5) / u.res;
-  let v = textureLoad(src, p, 0).xy;
-  let prev = clamp(uv - v * u.dt, vec2<f32>(0.001), vec2<f32>(0.999));
-  let v2 = textureSampleLevel(src, samp, prev, 0.0).xy;
-  textureStore(dst, p, vec4<f32>(v2 * 0.999, 0.0, 0.0));
-}`;
-  var SH_ADVECT_DYE = WGSL_UNI + `
-@group(0) @binding(1) var dyeIn: texture_2d<f32>;
-@group(0) @binding(2) var vel: texture_2d<f32>;
-@group(0) @binding(3) var samp: sampler;
-@group(0) @binding(4) var dst: texture_storage_2d<rgba16float, write>;
-@compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id: vec3<u32>) {
-  let p = vec2<i32>(id.xy);
-  let size = vec2<i32>(textureDimensions(dst));
-  if (p.x >= size.x || p.y >= size.y) { return; }
-  let uv = (vec2<f32>(p) + 0.5) / u.res;
-  let v = textureLoad(vel, p, 0).xy;
-  let prev = clamp(uv - v * u.dt, vec2<f32>(0.001), vec2<f32>(0.999));
-  let d = textureSampleLevel(dyeIn, samp, prev, 0.0).r;
-  textureStore(dst, p, vec4<f32>(d * 0.9985, 0.0, 0.0, 0.0));
-}`;
-  var SH_DIV = `
-@group(0) @binding(0) var vel: texture_2d<f32>;
-@group(0) @binding(1) var dst: texture_storage_2d<rgba16float, write>;
-@compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id: vec3<u32>) {
-  let p = vec2<i32>(id.xy);
-  let size = vec2<i32>(textureDimensions(dst));
-  if (p.x >= size.x || p.y >= size.y) { return; }
-  let L = textureLoad(vel, clamp(p - vec2<i32>(1,0), vec2<i32>(0), size-1), 0).x;
-  let R = textureLoad(vel, clamp(p + vec2<i32>(1,0), vec2<i32>(0), size-1), 0).x;
-  let T = textureLoad(vel, clamp(p + vec2<i32>(0,1), vec2<i32>(0), size-1), 0).y;
-  let B = textureLoad(vel, clamp(p - vec2<i32>(0,1), vec2<i32>(0), size-1), 0).y;
-  textureStore(dst, p, vec4<f32>(0.5 * ((R - L) + (T - B)), 0.0, 0.0, 0.0));
-}`;
-  var SH_PRESS = `
-@group(0) @binding(0) var pr: texture_2d<f32>;
-@group(0) @binding(1) var dv: texture_2d<f32>;
-@group(0) @binding(2) var dst: texture_storage_2d<rgba16float, write>;
-@compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id: vec3<u32>) {
-  let p = vec2<i32>(id.xy);
-  let size = vec2<i32>(textureDimensions(dst));
-  if (p.x >= size.x || p.y >= size.y) { return; }
-  let L = textureLoad(pr, clamp(p - vec2<i32>(1,0), vec2<i32>(0), size-1), 0).x;
-  let R = textureLoad(pr, clamp(p + vec2<i32>(1,0), vec2<i32>(0), size-1), 0).x;
-  let T = textureLoad(pr, clamp(p + vec2<i32>(0,1), vec2<i32>(0), size-1), 0).x;
-  let B = textureLoad(pr, clamp(p - vec2<i32>(0,1), vec2<i32>(0), size-1), 0).x;
-  let d = textureLoad(dv, p, 0).x;
-  textureStore(dst, p, vec4<f32>((L + R + T + B - d) * 0.25, 0.0, 0.0, 0.0));
-}`;
-  var SH_GRAD = `
-@group(0) @binding(0) var vel: texture_2d<f32>;
-@group(0) @binding(1) var pr: texture_2d<f32>;
-@group(0) @binding(2) var dst: texture_storage_2d<rgba16float, write>;
-@compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id: vec3<u32>) {
-  let p = vec2<i32>(id.xy);
-  let size = vec2<i32>(textureDimensions(dst));
-  if (p.x >= size.x || p.y >= size.y) { return; }
-  let L = textureLoad(pr, clamp(p - vec2<i32>(1,0), vec2<i32>(0), size-1), 0).x;
-  let R = textureLoad(pr, clamp(p + vec2<i32>(1,0), vec2<i32>(0), size-1), 0).x;
-  let T = textureLoad(pr, clamp(p + vec2<i32>(0,1), vec2<i32>(0), size-1), 0).x;
-  let B = textureLoad(pr, clamp(p - vec2<i32>(0,1), vec2<i32>(0), size-1), 0).x;
-  var v = textureLoad(vel, p, 0).xy;
-  v = v - 0.5 * vec2<f32>(R - L, T - B);
-  textureStore(dst, p, vec4<f32>(v, 0.0, 0.0));
-}`;
-  var SH_RENDER = WGSL_UNI + `
-@group(0) @binding(1) var dye: texture_2d<f32>;
-@group(0) @binding(2) var samp: sampler;
-struct VOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32> };
-@vertex fn vs(@builtin(vertex_index) i: u32) -> VOut {
-  var p = array<vec2<f32>,3>(vec2<f32>(-1.0,-1.0), vec2<f32>(3.0,-1.0), vec2<f32>(-1.0,3.0));
-  var o: VOut;
-  o.pos = vec4<f32>(p[i], 0.0, 1.0);
-  o.uv = vec2<f32>((p[i].x+1.0)*0.5, 1.0-(p[i].y+1.0)*0.5);
-  return o;
-}
-fn hash21(p: vec2<f32>) -> f32 {
-  var p3 = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
-  p3 = p3 + dot(p3, vec3<f32>(p3.y, p3.z, p3.x) + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
-}
-@fragment fn fs(in: VOut) -> @location(0) vec4<f32> {
-  let uv = in.uv;
-  let d = textureSampleLevel(dye, samp, uv, 0.0).r;
-  let e = 1.5 / u.res;
-  let dx = textureSampleLevel(dye, samp, uv + vec2<f32>(e.x,0.0), 0.0).r
-         - textureSampleLevel(dye, samp, uv - vec2<f32>(e.x,0.0), 0.0).r;
-  let dy = textureSampleLevel(dye, samp, uv + vec2<f32>(0.0,e.y), 0.0).r
-         - textureSampleLevel(dye, samp, uv - vec2<f32>(0.0,e.y), 0.0).r;
-  let nrm = normalize(vec3<f32>(-dx*26.0, -dy*26.0, 1.0));
-  let lambert = clamp(dot(nrm, normalize(vec3<f32>(-0.4,0.75,0.5))), 0.0, 1.0);
-  let dens = clamp(d, 0.0, 1.6);
-  var col = vec3<f32>(0.062,0.072,0.078) * (0.4 + lambert);
-  col = col + vec3<f32>(0.36,0.44,0.48) * pow(lambert, 2.0) * smoothstep(0.05,0.55,dens) * 0.30;
-  let ember = pow(smoothstep(0.30, 1.20, dens), 2.0);
-  col = mix(col, vec3<f32>(0.34,0.55,0.58), ember * 0.55);
-  let hot = pow(smoothstep(0.75, 1.40, dens), 3.0);
-  col = col + vec3<f32>(0.74,0.90,0.90) * hot * 0.58;
-  let cell = floor(uv * vec2<f32>(220.0, 380.0));
-  let sp = hash21(cell + floor(u.time * 6.0));
-  let spark = step(0.9975, sp) * smoothstep(0.06, 0.45, dens);
-  col = col + vec3<f32>(0.72,0.86,0.86) * spark * 1.2;
-  let mask = smoothstep(0.004, 0.10, d);
-  let bg = vec3<f32>(0.010,0.013,0.014);
-  return vec4<f32>(mix(bg, col, mask) + bg * 0.4, 1.0);
-}`;
-
-  var cv=document.getElementById('field');
-  var gpu=null;
-
-  function makeGPU(adapter,device){
-    var ctx=cv.getContext('webgpu');
-    var fmt=navigator.gpu.getPreferredCanvasFormat();
-    ctx.configure({device:device,format:fmt,alphaMode:'opaque'});
-    var DPR=Math.min(window.devicePixelRatio||1,2);
-    var W=Math.max(320,Math.round(window.innerWidth*DPR));
-    var H=Math.max(480,Math.round(window.innerHeight*DPR));
-    cv.width=W; cv.height=H;
-    var SIM=0.42;
-    var SW=Math.max(96,Math.round(W*SIM)), SH=Math.max(96,Math.round(H*SIM));
-    var F=GPUTextureUsage;
-    function tex(){ return device.createTexture({size:[SW,SH],format:'rgba16float',
-      usage:F.STORAGE_BINDING|F.TEXTURE_BINDING|F.COPY_DST}); }
-    var velA=tex(),velB=tex(),dyeA=tex(),dyeB=tex(),divT=tex(),prA=tex(),prB=tex();
-    var samp=device.createSampler({magFilter:'linear',minFilter:'linear',
-      addressModeU:'clamp-to-edge',addressModeV:'clamp-to-edge'});
-    var UNI=new ArrayBuffer(64), uf=new Float32Array(UNI);
-    var ubuf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
-    function comp(code){ return device.createComputePipeline({layout:'auto',
-      compute:{module:device.createShaderModule({code}),entryPoint:'main'}}); }
-    var P={splat:comp(SH_SPLAT),advect:comp(SH_ADVECT),adye:comp(SH_ADVECT_DYE),
-      div:comp(SH_DIV),press:comp(SH_PRESS),grad:comp(SH_GRAD)};
-    var rm=device.createShaderModule({code:SH_RENDER});
-    var rpipe=device.createRenderPipeline({layout:'auto',
-      vertex:{module:rm,entryPoint:'vs'},
-      fragment:{module:rm,entryPoint:'fs',targets:[{format:fmt}]},
-      primitive:{topology:'triangle-list'}});
-    var eU={binding:0,resource:{buffer:ubuf}};
-    function bg(p,entries){ return device.createBindGroup({layout:p.getBindGroupLayout(0),entries:entries}); }
-    function dispatch(pass,p,b){ pass.setPipeline(p); pass.setBindGroup(0,b);
-      pass.dispatchWorkgroups(Math.ceil(SW/8),Math.ceil(SH/8)); }
-    function writeU(dt,t){ uf[0]=dt; uf[1]=t; uf[2]=SW; uf[3]=SH; device.queue.writeBuffer(ubuf,0,UNI); }
-    var frame=0;
-    function step(dt,t,splats){
-      writeU(dt,t);
-      for(var i=0;i<splats.length;i++){
-        var s=splats[i];
-        uf[4]=s.x*SW; uf[5]=s.y*SH; uf[6]=s.r*SW; uf[7]=0;
-        uf[8]=s.vx; uf[9]=s.vy; uf[10]=s.d; uf[11]=0;
-        device.queue.writeBuffer(ubuf,0,UNI);
-        var enc0=device.createCommandEncoder(); var p0=enc0.beginComputePass();
-        dispatch(p0,P.splat,bg(P.splat,[eU,{binding:1,resource:velA.createView()},
-          {binding:2,resource:dyeA.createView()},{binding:3,resource:velB.createView()},
-          {binding:4,resource:dyeB.createView()}]));
-        p0.end(); device.queue.submit([enc0.finish()]);
-        var tv=velA; velA=velB; velB=tv; var td=dyeA; dyeA=dyeB; dyeB=td;
-      }
-      writeU(dt,t);
-      var enc=device.createCommandEncoder();
-      var pass=enc.beginComputePass();
-      dispatch(pass,P.advect,bg(P.advect,[eU,{binding:1,resource:velA.createView()},
-        {binding:2,resource:samp},{binding:3,resource:velB.createView()}]));
-      pass.end(); var tv=velA; velA=velB; velB=tv;
-      pass=enc.beginComputePass();
-      dispatch(pass,P.div,bg(P.div,[{binding:0,resource:velA.createView()},
-        {binding:1,resource:divT.createView()}]));
-      pass.end();
-      for(var j=0;j<12;j++){
-        pass=enc.beginComputePass();
-        dispatch(pass,P.press,bg(P.press,[{binding:0,resource:prA.createView()},
-          {binding:1,resource:divT.createView()},{binding:2,resource:prB.createView()}]));
-        pass.end(); var tp=prA; prA=prB; prB=tp;
-      }
-      pass=enc.beginComputePass();
-      dispatch(pass,P.grad,bg(P.grad,[{binding:0,resource:velA.createView()},
-        {binding:1,resource:prA.createView()},{binding:2,resource:velB.createView()}]));
-      pass.end(); tv=velA; velA=velB; velB=tv;
-      pass=enc.beginComputePass();
-      dispatch(pass,P.adye,bg(P.adye,[eU,{binding:1,resource:dyeA.createView()},
-        {binding:2,resource:velA.createView()},{binding:3,resource:samp},
-        {binding:4,resource:dyeB.createView()}]));
-      pass.end(); var td2=dyeA; dyeA=dyeB; dyeB=td2;
-      device.queue.submit([enc.finish()]);
-      frame++;
+  // Slow contour drift, independent of pointer position.
+  function startChart(){
+    var canvas=document.getElementById('field');
+    var gl=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'low-power'});
+    if(!gl) return;
+    var vertex=`#version 300 es
+    void main(){
+      vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+      gl_Position=vec4(p*2.0-1.0,0.0,1.0);
+    }`;
+    var fragment=`#version 300 es
+    precision highp float;
+    uniform vec2 resolution;
+    uniform float phase;
+    out vec4 color;
+    float hashPoint(vec2 p){
+      p=fract(p*vec2(123.34,456.21));
+      p+=dot(p,p+45.32);
+      return fract(p.x*p.y);
     }
-    var capTex=null,readBuf=null,BPR=0,shotCv=null,shotCtx=null;
-    if(SHOT){
-      capTex=device.createTexture({size:[W,H],format:'rgba8unorm',
-        usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC});
-      BPR=Math.ceil(W*4/256)*256;
-      readBuf=device.createBuffer({size:BPR*H,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
-      shotCv=document.createElement('canvas');
-      shotCv.width=W; shotCv.height=H;
-      shotCv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none';
-      document.body.insertBefore(shotCv,cv.nextSibling);
-      shotCtx=shotCv.getContext('2d');
+    float noiseAt(vec2 p){
+      vec2 cell=floor(p), blend=smoothstep(0.0,1.0,fract(p));
+      float bottom=mix(hashPoint(cell),hashPoint(cell+vec2(1,0)),blend.x);
+      float top=mix(hashPoint(cell+vec2(0,1)),hashPoint(cell+vec2(1,1)),blend.x);
+      return mix(bottom,top,blend.y);
     }
+    float terrain(vec2 p){
+      float h=0.0, amplitude=0.5;
+      for(int i=0;i<3;i++){
+        h+=amplitude*noiseAt(p);
+        p=p*2.05+vec2(3.3,1.1);
+        amplitude*=0.5;
+      }
+      return h;
+    }
+    float contour(float h,float thickness){
+      float width=clamp(fwidth(h)*thickness,0.0001,0.45);
+      return 1.0-smoothstep(0.0,width,abs(fract(h)-0.5));
+    }
+    void main(){
+      vec2 uv=gl_FragCoord.xy/resolution;
+      vec2 p=(2.0*gl_FragCoord.xy-resolution)/resolution.y;
+      vec2 bend=0.42*vec2(sin(1.25*p.y+0.7*phase),cos(1.05*p.x-0.6*phase));
+      float broad=terrain(1.15*p+bend+vec2(0.18*phase));
+      float fine=terrain(2.9*p-1.7*bend+vec2(0.0,0.1*phase));
+      float light=(contour(broad*10.0,1.7)+0.38*contour(fine*26.0,1.4))*(0.28+0.9*broad);
+      vec3 rgb=vec3(0.010,0.018,0.023)+vec3(0.34,0.56,0.58)*light*0.85;
+      rgb+=vec3(0.55,0.78,0.78)*pow(light,3.0)*0.25;
+      rgb*=1.0-0.5*pow(length((uv-0.5)*vec2(1.1,1.0))*1.5,2.6);
+      color=vec4(rgb,1.0);
+    }`;
+    function compile(kind,source){
+      var shader=gl.createShader(kind);
+      gl.shaderSource(shader,source); gl.compileShader(shader);
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+      return shader;
+    }
+    var program=gl.createProgram();
+    gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));
+    gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    var res=gl.getUniformLocation(program,'resolution'), phase=gl.getUniformLocation(program,'phase');
+    var elapsed=16, last=null;
     function draw(){
-      var enc=device.createCommandEncoder();
-      var view=SHOT?capTex.createView():ctx.getCurrentTexture().createView();
-      var pass=enc.beginRenderPass({colorAttachments:[{view:view,
-        clearValue:{r:0.014,g:0.012,b:0.011,a:1},loadOp:'clear',storeOp:'store'}]});
-      pass.setPipeline(rpipe);
-      pass.setBindGroup(0,bg(rpipe,[eU,{binding:1,resource:dyeA.createView()},{binding:2,resource:samp}]));
-      pass.draw(3); pass.end();
-      if(SHOT) enc.copyTextureToBuffer({texture:capTex},
-        {buffer:readBuf,bytesPerRow:BPR,rowsPerImage:H},{width:W,height:H,depthOrArrayLayers:1});
-      device.queue.submit([enc.finish()]);
+      gl.uniform1f(phase,elapsed*0.05);
+      gl.drawArrays(gl.TRIANGLES,0,3);
     }
-    function capture(){
-      return readBuf.mapAsync(GPUMapMode.READ).then(function(){
-        var src=new Uint8Array(readBuf.getMappedRange());
-        var img=ctx2dImage();
-        for(var y=0;y<H;y++) img.data.set(src.subarray(y*BPR,y*BPR+W*4),y*W*4);
-        readBuf.unmap();
-        shotCtx.putImageData(img,0,0);
-      });
+    function resize(){
+      var w=Math.max(1,canvas.clientWidth), h=Math.max(1,canvas.clientHeight);
+      var scale=Math.min(window.devicePixelRatio||1,2,Math.sqrt(2200000/(w*h)));
+      canvas.width=Math.round(w*scale); canvas.height=Math.round(h*scale);
+      gl.viewport(0,0,canvas.width,canvas.height);
+      gl.uniform2f(res,canvas.width,canvas.height);
+      draw();
     }
-    function ctx2dImage(){ return shotCtx.createImageData(W,H); }
-    return {step:step,draw:draw,capture:capture,W:W,H:H,SW:SW,SH:SH};
-  }
-
-  function bootWebGPU(){
-    return navigator.gpu.requestAdapter({powerPreference:'high-performance'}).then(function(ad){
-      if(!ad) throw new Error('no adapter');
-      return ad.requestDevice().then(function(dev){
-        dev.addEventListener('uncapturederror',function(e){ log('GPU ERR '+e.error.message); });
-        return {adapter:ad,device:dev};
-      });
-    }).then(function(r){
-      gpu=makeGPU(r.adapter,r.device);
-      document.getElementById('mode').innerHTML='mist <b>&middot;</b> webgpu';
-      return gpu;
-    });
-  }
-
-  // ================= WebGL2 fallback (procedural smoke) =================
-  var GLSL_VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}';
-  var GLSL_FS=[
-    'precision highp float;',
-    'uniform vec2 u_res; uniform float u_time; uniform vec2 u_ptr; uniform float u_ptrStr;',
-    'float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }',
-    'float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);',
-    '  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }',
-    'float fbm(vec2 p){ float v=0.0,a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.02; a*=0.5; } return v; }',
-    'void main(){',
-    '  vec2 uv=gl_FragCoord.xy/u_res;',
-    '  vec2 asp=vec2(u_res.x/u_res.y,1.0);',
-    '  vec2 p=uv*asp*2.0;',
-    '  float t=u_time*0.05;',
-    '  vec2 dp=(uv-u_ptr)*asp; float pd=exp(-dot(dp,dp)*6.0)*u_ptrStr;',
-    '  vec2 q=vec2(fbm(p*1.4+t),fbm(p*1.4+vec2(5.2,1.3)-t));',
-    '  vec2 r=vec2(fbm(p*2.1+3.0*q+vec2(1.7,9.2)+t*1.1),fbm(p*2.1+3.0*q+vec2(8.3,2.8)-t*0.9));',
-    '  float f=fbm(p*2.3+3.5*r+pd*0.6);',
-    '  float d=smoothstep(0.22,0.95,f+0.35*r.x);',
-    '  d*=0.45+0.55*smoothstep(0.0,0.55,uv.y);',
-    '  vec3 col=vec3(0.062,0.072,0.078)*(0.4+0.8*r.y);',
-    '  col=mix(col,vec3(0.50,0.64,0.66),pow(d,2.4)*0.38);',
-    '  col+=vec3(0.74,0.86,0.86)*pow(d,6.0)*0.22;',
-    '  float spark=step(0.9985,hash(floor(uv*vec2(220.0,380.0))+floor(u_time*6.0)));',
-    '  col+=vec3(0.70,0.84,0.84)*spark*d*0.6;',
-    '  vec3 bg=vec3(0.010,0.013,0.014);',
-    '  gl_FragColor=vec4(mix(bg,col,d*0.95)+bg*0.4,1.0);',
-    '}'
-  ].join('\n');
-
-  function bootWebGL2(){
-    var gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
-    if(!gl) throw new Error('no webgl2');
-    var DPR=Math.min(window.devicePixelRatio||1,2);
-    cv.width=Math.round(window.innerWidth*DPR); cv.height=Math.round(window.innerHeight*DPR);
-    function sh(type,src){ var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
-      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
-    var prog=gl.createProgram();
-    gl.attachShader(prog,sh(gl.VERTEX_SHADER,GLSL_VS));
-    gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,GLSL_FS));
-    gl.linkProgram(prog);
-    if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-    gl.useProgram(prog);
-    var buf=gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-    var loc=gl.getAttribLocation(prog,'p');
-    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-    var uRes=gl.getUniformLocation(prog,'u_res'), uTime=gl.getUniformLocation(prog,'u_time'),
-        uPtr=gl.getUniformLocation(prog,'u_ptr'), uStr=gl.getUniformLocation(prog,'u_ptrStr');
-    document.getElementById('mode').innerHTML='mist <b>&middot;</b> webgl';
-    return {
-      W:cv.width,H:cv.height,SW:0,SH:0,
-      step:function(){}, // no simulation in the fallback
-      draw:function(t,px,py,str){
-        gl.viewport(0,0,cv.width,cv.height);
-        gl.uniform2f(uRes,cv.width,cv.height);
-        gl.uniform1f(uTime,t);
-        gl.uniform2f(uPtr,px,py);
-        gl.uniform1f(uStr,str);
-        gl.drawArrays(gl.TRIANGLES,0,3);
-      }
-    };
-  }
-
-  // ================= run =================
-  function scriptedSplats(i){
-    var t=i/60, s=[];
-    var x1=0.5+0.33*Math.sin(t*0.55), y1=0.20+0.15*Math.cos(t*0.85);
-    var x2=0.5+0.31*Math.cos(t*0.62+1.7), y2=0.82+0.12*Math.sin(t*0.72);
-    if(i%2===0) s.push({x:x1,y:y1,vx:0.55*Math.cos(t*1.1),vy:0.30,r:0.080,d:0.34});
-    if(i%3===0) s.push({x:x2,y:y2,vx:-0.50*Math.sin(t*0.9),vy:-0.28,r:0.085,d:0.28});
-    if(i%34===0) s.push({x:0.5+0.36*Math.sin(i*0.41),y:0.5+0.30*Math.cos(i*0.53),
-      vx:0.9*Math.cos(i*0.7),vy:0.9*Math.sin(i*0.7),r:0.055,d:0.40});
-    return s;
-  }
-
-  function startEngine(engine,isGPU){
-    var last=performance.now(), t0=last, frame=0;
-    // warm-up so the page is never empty at first paint
-    if(isGPU){
-      var n=reduced?12:WARM;
-      for(var i=0;i<n;i++) engine.step(1/60,i/60,scriptedSplats(i));
+    resize();
+    window.addEventListener('resize',resize,{passive:true});
+    var motion=matchMedia('(prefers-reduced-motion: reduce)');
+    var handle;
+    function syncMotion(){
+      if(motion.matches){ if(handle!==undefined) cancelAnimationFrame(handle); handle=undefined; last=null; }
+      else if(handle===undefined) handle=requestAnimationFrame(animate);
     }
-    function loop(now){
-      var dt=Math.min(0.033,(now-last)/1000); last=now;
-      var t=(now-t0)/1000;
-      if(isGPU){
-        var s=scriptedSplats(frame);
-        s=s.map(function(o){ return {x:o.x,y:o.y,vx:o.vx*0.42,vy:o.vy*0.42,r:o.r,d:o.d*0.42}; });
-        var idle=performance.now()-ptr.moved;
-        if(idle<2600){
-          var st=ptr.strength*(ptr.down?1.0:0.6);
-          s.push({x:ptr.x,y:ptr.y,vx:0.5*Math.cos(t*1.7),vy:0.5*Math.sin(t*1.3),r:0.05,d:0.22*st});
-        }
-        ptr.strength*=0.96;
-        engine.step(dt,t,s);
-        engine.draw();
-      } else {
-        var idle2=performance.now()-ptr.moved;
-        var str=idle2<2600?ptr.strength*(ptr.down?1:0.6):0;
-        ptr.strength*=0.96;
-        engine.draw(t,ptr.x,1-ptr.y,str);
-      }
-      frame++;
-      requestAnimationFrame(loop);
+    function animate(now){
+      if(last!==null) elapsed+=Math.min(0.05,Math.max(0,(now-last)/1000));
+      last=now;
+      draw();
+      handle=requestAnimationFrame(animate);
     }
-    requestAnimationFrame(loop);
+    motion.addEventListener('change',syncMotion);
+    syncMotion();
   }
 
-  if(reduced){ ptr.strength=0; }
-
-  var booted=false;
-  function shotMode(engine,isGPU){
-    if(isGPU){
-      var n=WARM;
-      for(var i=0;i<n;i++) engine.step(1/60,i/60,scriptedSplats(i));
-      engine.draw();
-      engine.capture().then(function(){ document.title='READY'; })
-        .catch(function(err){ log('capture failed: '+err.message); document.title='READY'; });
-    } else {
-      engine.draw(3.2,0.5,0.5,0);
-      document.title='READY';
-    }
-  }
-
-  if(SHOT){
-    curtain.style.display='none';
-    cards.forEach(function(c){ c.classList.add('in'); });
-    document.getElementById('hint').style.display='none';
-  }
-
-  if(FORCE!=='webgl2' && navigator.gpu){
-    bootWebGPU().then(function(e){ booted=true;
-        if(SHOT) return shotMode(e,true);
-        startEngine(e,true); intro(); })
-      .catch(function(err){ log('webgpu failed: '+err.message); tryFallback(); });
-  } else { tryFallback(); }
-
-  function tryFallback(){
-    if(booted) return;
-    try { var e=bootWebGL2(); booted=true;
-      if(SHOT) return shotMode(e,false);
-      startEngine(e,false); intro(); }
-    catch(err){ log('webgl2 failed: '+err.message); intro(); }
-  }
+  intro();
+  try { startChart(); }
+  catch(err){ console.warn('Chart background unavailable:',err.message); }
 })();
 </script>
 </body>
